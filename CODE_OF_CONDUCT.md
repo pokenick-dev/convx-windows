@@ -1,32 +1,32 @@
-# Code of Conduct
+# Código de conducta
 
-## Our pledge
+## Nuestro compromiso
 
-We want Convx to be a friendly, harassment-free project for everyone, whatever their age, background, identity, experience or ability. We pledge to act and interact in ways that keep the community open, welcoming and respectful.
+Queremos que Convx para Windows sea un proyecto amable y libre de acoso para todas las personas, sin importar su edad, origen, identidad, experiencia o capacidades. Nos comprometemos a actuar de forma abierta, acogedora y respetuosa.
 
-## What we expect
+## Qué esperamos
 
-- Be kind and patient, especially with newcomers.
-- Give feedback on the work, not the person. Disagree politely and be open to being wrong.
-- Keep discussion on topic. Bug reports and pull requests are not the place for unrelated arguments.
-- Assume good intent, and say clearly when something is unclear.
+- Ser amable y paciente, sobre todo con quien recién empieza.
+- Opinar sobre el trabajo, no sobre la persona. Discrepar con educación y aceptar que uno puede estar equivocado.
+- Mantener las conversaciones en tema. Los issues y pull requests no son lugar para discusiones ajenas.
+- Suponer buena intención y decir con claridad cuando algo no se entiende.
 
-## What is not acceptable
+## Qué no se acepta
 
-- Harassment, insults, threats, or personal or political attacks.
-- Sexual language or imagery, or unwelcome attention.
-- Publishing someone else's private information without permission.
-- Spam, advertising, or repeatedly pinging people for attention.
-- Anything else that would reasonably be seen as inappropriate in a professional setting.
+- Acoso, insultos, amenazas o ataques personales o políticos.
+- Lenguaje o imágenes sexuales, o atención no deseada.
+- Publicar información privada de otra persona sin su permiso.
+- Spam, publicidad o mencionar a personas una y otra vez para llamar la atención.
+- Cualquier otra conducta que razonablemente se consideraría inapropiada en un entorno profesional.
 
-## Enforcement
+## Aplicación
 
-The maintainer is responsible for clarifying and enforcing these standards and may remove, edit or reject comments, commits, issues and pull requests that break them. Repeated or serious problems can lead to a temporary or permanent ban from the project.
+El mantenedor se encarga de aclarar y hacer cumplir estas normas, y puede eliminar, editar o rechazar comentarios, commits, issues y pull requests que no las respeten. Los problemas graves o repetidos pueden llevar a una exclusión temporal o permanente del proyecto.
 
-## Reporting
+## Cómo reportar
 
-To report a problem, message the maintainer privately on the project [Discord](https://discord.gg/Ejeb4cmzfd), or open a private [security advisory](https://github.com/cosmictaserdev-creator/Convx/security/advisories/new) if it involves safety. Reports are kept private, and we will look into each one and respond.
+Para reportar un problema de conducta, abre un [aviso privado](https://github.com/pokenick-dev/convx-windows/security/advisories/new) en el repositorio. Los reportes se tratan en privado y cada uno recibe respuesta.
 
-## Attribution
+## Atribución
 
-This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org), version 2.1.
+Este código de conducta está adaptado del [Contributor Covenant](https://www.contributor-covenant.org), versión 2.1, a partir del que usa el proyecto original [Convx](https://github.com/cosmictaserdev-creator/Convx).

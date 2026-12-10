@@ -1,6 +1,6 @@
-# Getting help
+# Ayuda
 
-- **Questions and ideas:** use [GitHub Discussions](https://github.com/cosmictaserdev-creator/Convx/discussions) or the project [Discord](https://discord.gg/Ejeb4cmzfd).
-- **Bugs:** open a [bug report](https://github.com/cosmictaserdev-creator/Convx/issues/new?template=bug_report.yml). Please test the latest [nightly build](https://github.com/cosmictaserdev-creator/Convx/releases/tag/2.0.0-nightly) first.
-- **Feature requests:** open a [feature request](https://github.com/cosmictaserdev-creator/Convx/issues/new?template=feature_request.yml).
-- **Security problems:** do not open a public issue. See [SECURITY.md](../SECURITY.md).
+- **Errores:** abre un [reporte de error](https://github.com/pokenick-dev/convx-windows/issues/new?template=bug_report.yml). Prueba antes con la [última versión](https://github.com/pokenick-dev/convx-windows/releases/latest).
+- **Ideas y mejoras:** abre una [propuesta](https://github.com/pokenick-dev/convx-windows/issues/new?template=feature_request.yml).
+- **Problemas de seguridad:** no abras un issue público. Ver [SECURITY.md](../SECURITY.md).
+- **App de Android:** eso es del [proyecto original](https://github.com/cosmictaserdev-creator/Convx).

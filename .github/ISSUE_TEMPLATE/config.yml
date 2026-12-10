@@ -1,14 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Ask a question or share an idea
-    url: https://github.com/cosmictaserdev-creator/Convx/discussions
-    about: For questions and open-ended ideas that aren't a bug or a specific feature request.
-  - name: Join the community (Discord)
-    url: https://discord.gg/Ejeb4cmzfd
-    about: Chat with other users and the developer.
-  - name: Join the community (Telegram)
-    url: https://t.me/+Nen-QpiY0tk1OTE9
-    about: Chat with other users and the developer.
-  - name: Report a security problem
-    url: https://github.com/cosmictaserdev-creator/Convx/security/policy
-    about: Please report security problems privately, not as a public issue.
+  - name: Reportar un problema de seguridad
+    url: https://github.com/pokenick-dev/convx-windows/security/advisories/new
+    about: Los problemas de seguridad se reportan en privado, no como issue público.
+  - name: Problemas de la app de Android
+    url: https://github.com/cosmictaserdev-creator/Convx/issues
+    about: Este repositorio es solo el port para Windows; la app de Android es del proyecto original.

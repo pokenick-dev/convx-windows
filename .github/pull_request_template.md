@@ -1,29 +1,24 @@
-## What does this PR do?
+## ¿Qué hace este PR?
 
-<!-- Describe the change and why it is needed. Link the issue it fixes: "Fixes #123". -->
+<!-- Describe el cambio y por qué hace falta. Si corrige un issue: "Fixes #123". -->
 
-## Type of change
+## Tipo de cambio
 
-- [ ] Bug fix
-- [ ] New feature
-- [ ] UI or design change
-- [ ] Performance improvement
-- [ ] Refactor (no behaviour change)
-- [ ] Docs or build
+- [ ] Corrección de error
+- [ ] Función nueva
+- [ ] Cambio de interfaz
+- [ ] Rendimiento
+- [ ] Refactorización (sin cambios de comportamiento)
+- [ ] Documentación o build
 
-## Screenshots or recordings
+## Capturas
 
-<!-- Required for anything visible. Show light and dark mode, and a tablet or wide window if it matters. -->
+<!-- Obligatorias para cualquier cambio visible. -->
 
-## Checklist
+## Lista
 
-- [ ] I ran this on a device or emulator.
-- [ ] `./gradlew :app:testUniversalFossDebugUnitTest` passes, and I added a test if I changed logic.
-- [ ] The diff only contains changes for this PR's purpose.
-- [ ] Colours and spacing come from the theme, so light, dark and accent colours still work.
-- [ ] New text is in `strings.xml`.
-- [ ] No secrets, keys or build output are included.
-
-## Notes for the reviewer
-
-<!-- Anything that needs extra attention, or follow-up work. -->
+- [ ] Lo probé en la app (`.\gradlew.bat -p clients/kmp :desktopHost:run`).
+- [ ] `.\gradlew.bat -p clients/kmp :desktopHost:test` pasa, y añadí una prueba si cambié lógica.
+- [ ] El diff solo tiene cambios de este PR.
+- [ ] Los textos nuevos están en español.
+- [ ] No incluye secretos, claves ni carpetas de compilación.

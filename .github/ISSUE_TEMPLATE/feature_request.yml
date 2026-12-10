@@ -1,67 +1,68 @@
-name: Feature request
-description: Suggest an idea or an improvement
-title: "[Feature]: "
+name: Propuesta
+description: Sugiere una idea o una mejora
+title: "[Idea]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the idea. For open-ended questions, use [Discussions](https://github.com/cosmictaserdev-creator/Convx/discussions) instead.
+        Gracias por la idea.
 
   - type: checkboxes
     id: checklist
     attributes:
-      label: Before you submit
+      label: Antes de enviarla
       options:
-        - label: I searched the existing issues and this hasn't been requested.
+        - label: Busqué en los issues existentes y nadie la pidió todavía.
           required: true
 
   - type: dropdown
     id: area
     attributes:
-      label: Which part of the app?
+      label: ¿Qué parte de la app?
       options:
-        - Player
-        - Playback and audio
-        - Lyrics
-        - Library, playlists or downloads
-        - Search
-        - Settings
-        - Look and animations
-        - Accounts and integrations
-        - Listen Together
-        - Other
+        - Reproductor
+        - Reproducción y audio
+        - Letras
+        - Biblioteca, playlists o descargas
+        - Búsqueda o páginas de inicio
+        - Ajustes
+        - Cuentas e integraciones
+        - Música local o en red
+        - Escuchar juntos
+        - Integración con Windows
+        - Otra
     validations:
       required: true
 
   - type: textarea
     id: problem
     attributes:
-      label: What problem does this solve?
-      description: Describe the situation where you ran into it.
-      placeholder: "Right now it is hard to..."
+      label: ¿Qué problema resuelve?
+      description: Cuenta en qué situación te lo encontraste.
+      placeholder: "Ahora mismo cuesta..."
     validations:
       required: true
 
   - type: textarea
     id: solution
     attributes:
-      label: What would you like to see?
-      description: How should it work?
+      label: ¿Qué te gustaría ver?
+      description: ¿Cómo debería funcionar?
     validations:
       required: true
 
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives you considered
+      label: Alternativas que pensaste
     validations:
       required: false
 
   - type: textarea
     id: extras
     attributes:
-      label: Mockups or screenshots
-      description: Drop images or sketches here if you have them.
+      label: Bocetos o capturas
+      description: Arrastra aquí imágenes o dibujos si tienes.
     validations:
       required: false
