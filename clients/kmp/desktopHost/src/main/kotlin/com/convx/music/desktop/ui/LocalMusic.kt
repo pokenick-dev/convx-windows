@@ -149,7 +149,9 @@ private fun SearchField(value: String, onChange: (String) -> Unit) {
 internal fun LocalTrack.toCatalogTrack() = CatalogEntry.Track(
     id = CatalogId(LocalLibrary.PROVIDER, path),
     title = title,
-    artworkUrls = listOfNotNull(coverPath?.let { File(it).toURI().toString() }),
+    // Path.toUri gives file:///C:/… (File.toURI gives file:/C:/…, which Coil has no fetcher for); ASCII form
+    // so accented folder names reach Coil as UTF-8 escapes it decodes correctly.
+    artworkUrls = listOfNotNull(coverPath?.let { File(it).toPath().toUri().toASCIIString() }),
     artists = listOf(CatalogArtist(null, artist)),
     album = CatalogAlbumReference(null, album),
     durationMillis = durationMs,

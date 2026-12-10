@@ -103,8 +103,10 @@ internal class LocalLibrary(private val directory: Path = DesktopPaths.dataDirec
                     if (!isActive) return@launch
                     if (!file.isFile || file.extension.lowercase() !in AUDIO_EXTENSIONS) continue
                     val cached = previous[file.absolutePath]
-                    val track = if (cached != null && cached.modified == file.lastModified() && cached.size == file.length()) cached
-                    else readTrack(file) ?: continue
+                    val track = if (cached != null && cached.modified == file.lastModified() && cached.size == file.length()) {
+                        // A cover image can be added (or deleted) next to an unchanged file: look again when needed.
+                        if (cached.coverPath?.let { File(it).isFile } == true) cached else cached.copy(coverPath = folderCover(file))
+                    } else readTrack(file) ?: continue
                     found += track
                     foundPaths += track.path
                     scanned++
@@ -162,8 +164,19 @@ internal class LocalLibrary(private val directory: Path = DesktopPaths.dataDirec
         target.absolutePath
     }.getOrNull()
 
-    private fun folderCover(file: File): String? =
-        file.parentFile?.listFiles()?.firstOrNull { it.name.lowercase() in FOLDER_COVERS }?.absolutePath
+    /**
+     * The album's picture next to the file: a usual name first (cover, folder, front, album art; any image
+     * extension, in any case), then Windows Media Player's AlbumArt_…_Large.jpg, then the only or largest image.
+     */
+    private fun folderCover(file: File): String? {
+        val images = file.parentFile?.listFiles()?.filter { it.isFile && it.extension.lowercase() in IMAGE_EXTENSIONS }.orEmpty()
+        if (images.isEmpty()) return null
+        return (
+            FOLDER_COVER_NAMES.firstNotNullOfOrNull { name -> images.firstOrNull { it.nameWithoutExtension.equals(name, ignoreCase = true) } }
+                ?: images.firstOrNull { it.name.startsWith("AlbumArt_", ignoreCase = true) && it.nameWithoutExtension.endsWith("_Large", ignoreCase = true) }
+                ?: images.maxByOrNull { it.length() }
+            )?.absolutePath
+    }
 
     private fun saveFolders(folders: List<String>) {
         mutableState.value = mutableState.value.copy(folders = folders)
@@ -196,6 +209,7 @@ internal class LocalLibrary(private val directory: Path = DesktopPaths.dataDirec
         const val PROVIDER = "local"
         private const val PUBLISH_EVERY = 50
         private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "wma", "alac", "aiff", "aif")
-        private val FOLDER_COVERS = setOf("cover.jpg", "folder.jpg", "front.jpg", "cover.png", "folder.png", "albumart.jpg")
+        private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "bmp", "gif")
+        private val FOLDER_COVER_NAMES = listOf("cover", "folder", "front", "albumart", "album", "albumartsmall", "artwork", "portada")
     }
 }

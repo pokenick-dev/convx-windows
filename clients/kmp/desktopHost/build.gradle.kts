@@ -12,6 +12,8 @@ kotlin {
     jvmToolchain(21)
 }
 
+/** Windows app version: the installer's, shown in Settings (read at run time from jpackage.app-version). */
+val appVersion = "2.0.5"
 val javacvVersion = "1.5.11"
 val ffmpegVersion = "7.1-1.5.11"
 val nativePlatform = "windows-x86_64"
@@ -105,7 +107,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "Convx"
-            packageVersion = "2.0.4"
+            packageVersion = appVersion
             description = "Convx Music para Windows"
             vendor = "Convx"
             copyright = "GPL-3.0"
@@ -198,6 +200,8 @@ tasks.register<JavaExec>("diagSmtc") {
 tasks.withType<JavaExec>().configureEach {
     val logDir = layout.buildDirectory.dir("logs").get().asFile.absolutePath
     systemProperty("convx.logDir", logDir)
+    // The installed app gets this from jpackage; dev runs the same way.
+    systemProperty("jpackage.app-version", appVersion)
     providers.gradleProperty("convx.dataDir").orNull?.let { systemProperty("convx.dataDir", it) }
     // -Pconvx.sysProps="key=value,key2=value2" adds system properties to a dev run (e.g. a dead proxy to test
     // offline mode). Compose's run task replaces jvmArgs at launch, so these go in as system properties.

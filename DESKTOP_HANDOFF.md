@@ -110,6 +110,8 @@ Suite completa del build KMP (2026-12-08): 310 pruebas, 0 fallos, 16 omitidas (l
 10. ✅ Instalador (2026-12-08): `packageExe` → `Convx-2.0.4.exe` (~200 MB, WiX lo baja Compose). Probado: instalación silenciosa (`Convx-2.0.4.exe /qn INSTALLDIR=<carpeta>`), 508 archivos, accesos directos en el escritorio y el menú Inicio, desinstalación limpia (`msiexec /x {ProductCode} /qn`, que no borra `%APPDATA%\Convx`). La imagen de la app (`createDistributable`) arrancada con `-Dconvx.dataDir` añadido a `app/Convx.cfg`: busca, resuelve (VISIONOS), decodifica AAC con FFmpeg, SMTC conectado, log en la carpeta de datos. Lleva `po_token.html` y `ejs/`. Las claves de Last.fm entran como `lastfm.properties` (tarea `writeLastFmKeys`) solo si están en `local.properties`.
     - Gancho extra: `CONVX_DEV_PLAY=1` (con `CONVX_DEV_QUERY`) reproduce la primera canción de los resultados; con `CONVX_DEV_PAUSE=1` se pausa al empezar.
 
+11. ✅ Primer QA (2026-12-10, v2.0.5): carátulas de música local (la URI `file:/C:/…` de `File.toURI` no la abre Coil; ahora `Path.toUri().toASCIIString()`, también en Descargas; más nombres e imágenes de carpeta), inicio de sesión con Opera GX (sin `--app`; si el navegador no muestra la página de Google, se abre por DevTools — probado con Edge simulado, no con Opera real), y segundo plano: la X oculta la ventana, icono en el área de notificación con mini reproductor (`DesktopBackground.kt`, `ui/MiniPlayer.kt`, ajuste en Ajustes → Ventana, `window.json`). La versión se define una sola vez (`appVersion` en `build.gradle.kts`) y la app la lee de `jpackage.app-version`.
+
 ## Próximo paso
 1. Spotify.
 2. Opcional: firmar el `.exe` (sin firma, SmartScreen avisa al instalar).

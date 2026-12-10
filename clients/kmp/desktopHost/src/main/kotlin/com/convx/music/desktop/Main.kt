@@ -53,6 +53,7 @@ import com.convx.music.playback.data.buildPlaybackSettingsDatabase
 import com.convx.music.playback.data.playbackDataModule
 import com.convx.music.playback.presentation.playbackPresentationModule
 import com.music.innertube.innertubeDataModule
+import com.convx.music.desktop.ui.BackgroundTray
 import com.convx.music.desktop.ui.ConvxDesktopTheme
 import com.convx.music.desktop.ui.Cx
 import com.convx.music.desktop.ui.CxText
@@ -99,8 +100,19 @@ fun main() {
         // When Windows' media controls are attached they deliver the media keys (even unfocused);
         // the window then ignores those keys so a press is not handled twice.
         var systemMediaControls by remember { mutableStateOf(false) }
+        // Closing hides the window and the music goes on (notification-area icon + mini player), unless turned off.
+        val background = remember { DesktopBackground() }
+        var mainVisible by remember { mutableStateOf(true) }
         Window(
-            onCloseRequest = ::exitApplication,
+            visible = mainVisible,
+            onCloseRequest = {
+                if (background.closesToTray()) {
+                    mainVisible = false
+                    background.onWindowHidden()
+                } else {
+                    exitApplication()
+                }
+            },
             title = if (System.getProperty("convx.dataDir").isNullOrBlank()) "Convx" else "Convx (prueba)",
             state = windowState,
             icon = remember { appIcon() },
@@ -160,26 +172,38 @@ fun main() {
                     )
                 }
             }
-            DisposableEffect(window) {
-                SingleInstance.onActivate = {
-                    java.awt.EventQueue.invokeLater {
-                        if (window.extendedState and java.awt.Frame.ICONIFIED != 0) {
-                            window.extendedState = window.extendedState and java.awt.Frame.ICONIFIED.inv()
-                        }
-                        window.isVisible = true
-                        window.toFront()
-                        window.requestFocus()
+            val showWindow: () -> Unit = {
+                java.awt.EventQueue.invokeLater {
+                    mainVisible = true
+                    if (window.extendedState and java.awt.Frame.ICONIFIED != 0) {
+                        window.extendedState = window.extendedState and java.awt.Frame.ICONIFIED.inv()
                     }
+                    window.isVisible = true
+                    window.toFront()
+                    window.requestFocus()
                 }
+            }
+            DisposableEffect(window) {
+                SingleInstance.onActivate = showWindow
                 onDispose { SingleInstance.onActivate = null }
             }
-            ConvxDesktopApp(onPlaybackReady = { playbackRef = it })
+            ConvxDesktopApp(
+                onPlaybackReady = { playbackRef = it },
+                background = background,
+                onShowWindow = showWindow,
+                onQuit = ::exitApplication,
+            )
         }
     }
 }
 
 @Composable
-private fun ConvxDesktopApp(onPlaybackReady: (PlaybackController) -> Unit) {
+private fun ConvxDesktopApp(
+    onPlaybackReady: (PlaybackController) -> Unit,
+    background: DesktopBackground,
+    onShowWindow: () -> Unit,
+    onQuit: () -> Unit,
+) {
     val moduleEnvironment = remember { ModuleEnvironment(DesktopModuleStore()) }
     // BotGuard tokens let guests (no YouTube session) play full streams through the web clients.
     val webPoTokenProvider = remember { DesktopWebPoTokenProvider() }
@@ -236,6 +260,13 @@ private fun ConvxDesktopApp(onPlaybackReady: (PlaybackController) -> Unit) {
         LaunchedEffect(playbackController) { onPlaybackReady(playbackController) }
         val playback by playbackController.playbackSnapshot.collectAsState()
         // Discord status and Last.fm scrobbles follow what plays.
+        BackgroundTray(
+            background = background,
+            controller = playbackController,
+            settings = koinInject<com.convx.music.playback.presentation.PlaybackSettingsStateHolder>(),
+            onOpen = onShowWindow,
+            onQuit = onQuit,
+        )
         val listenTogether = remember(playbackController) { DesktopListenTogether(playbackController) }
         DisposableEffect(listenTogether) { onDispose { listenTogether.close() } }
         LaunchedEffect(playbackController, integrations) {
@@ -297,6 +328,7 @@ private fun ConvxDesktopApp(onPlaybackReady: (PlaybackController) -> Unit) {
                 downloads = downloads,
                 networkMusic = networkMusic,
                 integrations = integrations,
+                background = background,
                 playStats = playStats,
                 listenTogether = listenTogether,
                 isSignedIn = account.account is MusicAccountState.SignedIn,
