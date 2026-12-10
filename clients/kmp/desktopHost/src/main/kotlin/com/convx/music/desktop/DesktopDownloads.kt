@@ -417,7 +417,7 @@ class DesktopDownloads internal constructor(
     fun DownloadedTrack.toCatalogTrack(): CatalogEntry.Track = CatalogEntry.Track(
         id = CatalogId(YOUTUBE_MUSIC_PROVIDER, id),
         title = title,
-        artworkUrls = listOfNotNull(artwork?.let { directory.resolve(it).toUri().toString() }),
+        artworkUrls = listOfNotNull(artwork?.let { directory.resolve(it).toUri().toASCIIString() /* ASCII: an accented user folder still loads */ }),
         artists = artists.mapIndexed { index, name ->
             CatalogArtist(artistIds.getOrNull(index)?.let { CatalogId(YOUTUBE_MUSIC_PROVIDER, it) }, name)
         },

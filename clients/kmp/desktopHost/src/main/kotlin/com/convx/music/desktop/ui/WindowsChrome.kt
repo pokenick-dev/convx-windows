@@ -33,3 +33,19 @@ fun applyDarkTitleBar(window: Window) {
         set(DWMWA_TEXT_COLOR, 0x00F2F2F2)
     }.onFailure { System.err.println("[ui] dark title bar unavailable: ${it.message}") }
 }
+
+private const val DWMWA_WINDOW_CORNER_PREFERENCE = 33
+private const val DWMWCP_ROUND = 2
+
+/** A borderless popup (the mini player): dark, with Windows 11's rounded corners and a thin border. */
+fun applyPanelChrome(window: Window) {
+    if (!System.getProperty("os.name").orEmpty().startsWith("Windows")) return
+    runCatching {
+        val dwm = Native.load("dwmapi", Dwmapi::class.java)
+        val hwnd = WinDef.HWND(Native.getWindowPointer(window) ?: return)
+        fun set(attribute: Int, value: Int) = dwm.DwmSetWindowAttribute(hwnd, attribute, IntByReference(value), 4)
+        set(DWMWA_USE_IMMERSIVE_DARK_MODE, 1)
+        set(DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND)
+        set(DWMWA_BORDER_COLOR, 0x003A3A3C)
+    }
+}

@@ -86,6 +86,7 @@ fun DesktopAppShell(
     downloads: com.convx.music.desktop.DesktopDownloads,
     networkMusic: com.convx.music.desktop.DesktopNetworkMusic? = null,
     integrations: com.convx.music.desktop.DesktopIntegrations? = null,
+    background: com.convx.music.desktop.DesktopBackground? = null,
     playStats: com.convx.music.desktop.DesktopPlayStats? = null,
     listenTogether: com.convx.music.desktop.DesktopListenTogether? = null,
     isSignedIn: Boolean,
@@ -578,8 +579,9 @@ fun DesktopAppShell(
                             onSleepTimer = onSleepTimer,
                             dataDirectory = com.convx.music.desktop.DesktopPaths.dataDirectory.toFile(),
                             logFile = com.convx.music.desktop.appLogFile().toFile(),
-                            version = "2.0.4",
+                            version = System.getProperty("jpackage.app-version") ?: "desarrollo",
                             integrations = integrations,
+                            background = background,
                             modifier = Modifier.padding(bottom = bottomInset),
                         )
                     } else {

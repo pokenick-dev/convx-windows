@@ -35,6 +35,7 @@ Convx es una app de Android (Kotlin, Jetpack Compose y Media3). Este repositorio
 - Estado "Escuchando" en Discord.
 - Scrobbling a Last.fm (si la versión se compiló con clave de API).
 - Escuchar juntos: crea una sala y escucha sincronizado con otras personas.
+- Sigue sonando al cerrar la ventana: queda un icono junto al reloj con un mini reproductor (se puede desactivar en Ajustes).
 - Una sola instancia: abrir Convx de nuevo trae la ventana al frente.
 
 ## Instalación

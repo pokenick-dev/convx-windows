@@ -44,12 +44,18 @@ internal data class BrowserSignInCredentials(
  * Convx-only profile on the Google sign-in page, then reads that profile's YouTube session through
  * the local DevTools port once sign-in finishes. The user's normal browser profile is never touched.
  */
-internal class BrowserSignIn {
+internal class BrowserSignIn(
+    private val profileDirectory: Path = DesktopPaths.dataDirectory.resolve("signin-profile"),
+) {
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build()
     private val json = Json { ignoreUnknownKeys = true }
     @Volatile private var process: Process? = null
 
     var browserName: String = "el navegador"
+        private set
+
+    /** DevTools port of the open sign-in window (for tests). */
+    @Volatile internal var devToolsPort: Int = 0
         private set
 
     suspend fun signIn(onStatus: (String) -> Unit): BrowserSignInCredentials {
@@ -63,6 +69,7 @@ internal class BrowserSignIn {
                 onStatus("Abriendo ${browser.name}…")
                 launch(browser, port)
                 withTimeout(DEVTOOLS_STARTUP_TIMEOUT_MS) { awaitDevTools(port) }
+                ensureLoginPage(port)
                 onStatus("Inicia sesión con tu cuenta de Google en la ventana de ${browser.name}.")
                 return awaitSession(port)
             } catch (cancellation: CancellationException) {
@@ -97,7 +104,7 @@ internal class BrowserSignIn {
 
     private fun launch(browser: Browser, port: Int) {
         Files.createDirectories(profileDirectory)
-        process = ProcessBuilder(
+        val command = mutableListOf(
             browser.executable,
             "--remote-debugging-port=$port",
             "--remote-allow-origins=http://127.0.0.1:$port",
@@ -106,9 +113,44 @@ internal class BrowserSignIn {
             "--no-default-browser-check",
             "--disable-features=msEdgeSignInCTA,EdgeSignInCTA",
             "--window-size=520,760",
-            "--app=$LOGIN_URL",
-        ).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        )
+        // Opera (and Opera GX) have no --app mode: there the page goes as a plain URL. ensureLoginPage then
+        // opens it through DevTools if the browser still showed something else (a start or welcome page).
+        command += if (browser.supportsAppMode) "--app=$LOGIN_URL" else LOGIN_URL
+        if (FORCE_DEVTOOLS_NAVIGATION) command.removeAt(command.lastIndex)
+        if (HEADLESS) command += "--headless=new"
+        devToolsPort = port
+        process = ProcessBuilder(command).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
     }
+
+    /**
+     * Makes sure a tab shows the Google sign-in (or YouTube Music, when the profile is already signed in).
+     * Some browsers ignore the page given on the command line, open their own start page, or show a welcome
+     * screen on a new profile; then the page is opened through DevTools.
+     */
+    private suspend fun ensureLoginPage(port: Int) {
+        val deadline = System.currentTimeMillis() + LOGIN_PAGE_GRACE_MS
+        while (true) {
+            if (pageUrls(port).any { url -> SIGN_IN_HOSTS.any { url.startsWith(it) } }) return
+            if (System.currentTimeMillis() > deadline) break
+            delay(250)
+        }
+        System.err.println("[signin] the browser did not open the sign-in page; opening it through DevTools")
+        val opened = runCatching { send("http://127.0.0.1:$port/json/new?$LOGIN_URL", method = "PUT") }
+            .recoverCatching { send("http://127.0.0.1:$port/json/new?$LOGIN_URL", method = "GET") }
+        if (opened.isFailure) {
+            // Last resort: send the first open tab there.
+            val page = pageTargets(port).firstOrNull() ?: return
+            val socket = page.string("webSocketDebuggerUrl") ?: return
+            runCatching { cdp(socket, "Page.navigate", buildJsonObject { put("url", LOGIN_URL) }) }
+        }
+    }
+
+    private suspend fun pageTargets(port: Int): List<JsonObject> =
+        runCatching { json.parseToJsonElement(get("http://127.0.0.1:$port/json/list")).jsonArray }.getOrNull()
+            ?.mapNotNull { it as? JsonObject }?.filter { it.string("type") == "page" }.orEmpty()
+
+    private suspend fun pageUrls(port: Int): List<String> = pageTargets(port).mapNotNull { it.string("url") }
 
     private suspend fun awaitDevTools(port: Int) {
         while (true) {
@@ -175,9 +217,12 @@ internal class BrowserSignIn {
         return visitorData to dataSyncId
     }
 
-    private suspend fun get(url: String): String = withContext(Dispatchers.IO) {
+    private suspend fun get(url: String): String = send(url, method = "GET")
+
+    private suspend fun send(url: String, method: String): String = withContext(Dispatchers.IO) {
         val response = http.send(
-            HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(3)).GET().build(),
+            HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(3))
+                .method(method, HttpRequest.BodyPublishers.noBody()).build(),
             HttpResponse.BodyHandlers.ofString(),
         )
         check(response.statusCode() == 200) { "DevTools HTTP ${response.statusCode()}" }
@@ -223,7 +268,9 @@ internal class BrowserSignIn {
         }
     }
 
-    private data class Browser(val name: String, val executable: String)
+    private data class Browser(val name: String, val executable: String) {
+        val supportsAppMode: Boolean get() = !name.startsWith("Opera")
+    }
 
     private fun browserCandidates(): List<Browser> {
         val result = mutableListOf<Browser>()
@@ -250,13 +297,19 @@ internal class BrowserSignIn {
             "chrome.exe" -> "Google Chrome"
             "brave.exe" -> "Brave"
             "vivaldi.exe" -> "Vivaldi"
-            "opera.exe", "launcher.exe" -> if (executable.contains("opera", true)) "Opera" else return null
+            "opera.exe", "launcher.exe" -> when {
+                executable.contains("opera gx", true) -> "Opera GX"
+                executable.contains("opera", true) -> "Opera"
+                else -> return null
+            }
             else -> return null
         }
         // Opera's launcher re-spawns itself; use the real browser binary next to it when present.
         val resolved = if (file.name.equals("launcher.exe", true)) {
-            file.parentFile.listFiles()?.filter { it.isDirectory }?.sortedDescending()
-                ?.map { File(it, "opera.exe") }?.firstOrNull { it.isFile }?.absolutePath ?: executable
+            // Version folders ("117.0.5408.197") compared by number, so 117 comes before 99.
+            file.parentFile.listFiles()?.filter { it.isDirectory && File(it, "opera.exe").isFile }
+                ?.maxWithOrNull { a, b -> compareVersions(a.name, b.name) }
+                ?.let { File(it, "opera.exe").absolutePath } ?: executable
         } else executable
         Browser(name, resolved)
     }.getOrNull()
@@ -268,9 +321,14 @@ internal class BrowserSignIn {
     private fun JsonArray?.orEmptyArray(): JsonArray = this ?: JsonArray(emptyList())
 
     companion object {
-        private val profileDirectory: Path = DesktopPaths.dataDirectory.resolve("signin-profile")
         private const val POLL_MS = 1_500L
         private const val DEVTOOLS_STARTUP_TIMEOUT_MS = 20_000L
+        private const val LOGIN_PAGE_GRACE_MS = 4_000L
+        private val SIGN_IN_HOSTS = listOf("https://accounts.google.com", "https://music.youtube.com")
+        /** Test aid: launch without a page so the DevTools fallback runs (-Dconvx.signin.forceDevtoolsNavigation=true). */
+        private val FORCE_DEVTOOLS_NAVIGATION get() = System.getProperty("convx.signin.forceDevtoolsNavigation") == "true"
+        /** Test aid: no visible window (-Dconvx.signin.headless=true). */
+        private val HEADLESS get() = System.getProperty("convx.signin.headless") == "true"
         private const val LOGIN_URL = "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com"
         private const val CONFIG_SCRIPT =
             "(function(){var c=(window.yt&&window.yt.config_)||{};return JSON.stringify([c.VISITOR_DATA||'',c.DATASYNC_ID||'']);})()"
@@ -289,4 +347,15 @@ internal fun installedChromiumBrowsers(): List<Pair<String, String>> {
         "Google Chrome" to "$localAppData\\Google\\Chrome\\Application\\chrome.exe",
         "Brave" to "$programFiles\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
     ).filter { File(it.second).isFile }
+}
+
+/** Compares dotted version numbers ("117.0.5408.197" > "99.0.1"); non-numeric parts count as 0. */
+internal fun compareVersions(a: String, b: String): Int {
+    val left = a.split('.').map { it.toIntOrNull() ?: 0 }
+    val right = b.split('.').map { it.toIntOrNull() ?: 0 }
+    for (i in 0 until maxOf(left.size, right.size)) {
+        val difference = left.getOrElse(i) { 0 }.compareTo(right.getOrElse(i) { 0 })
+        if (difference != 0) return difference
+    }
+    return 0
 }

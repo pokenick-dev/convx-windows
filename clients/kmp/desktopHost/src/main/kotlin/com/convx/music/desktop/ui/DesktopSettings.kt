@@ -55,6 +55,7 @@ fun DesktopSettingsPage(
     version: String,
     modifier: Modifier = Modifier,
     integrations: com.convx.music.desktop.DesktopIntegrations? = null,
+    background: com.convx.music.desktop.DesktopBackground? = null,
 ) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 28.dp),
@@ -185,6 +186,19 @@ fun DesktopSettingsPage(
             }
         }
 
+        if (background != null && background.trayAvailable) {
+            val backgroundSettings by background.settings.collectAsState()
+            SettingsSection("Ventana") {
+                SettingsRow(
+                    icon = "xmark.circle",
+                    title = "Seguir sonando al cerrar",
+                    subtitle = if (backgroundSettings.closeToTray) "Al cerrar la ventana, Convx queda junto al reloj; desde su icono puedes controlar la música o salir"
+                    else "Cerrar la ventana sale de Convx",
+                ) {
+                    CxSwitch(backgroundSettings.closeToTray, background::setCloseToTray, tag = "Seguir sonando al cerrar")
+                }
+            }
+        }
         if (integrations != null) IntegrationsSection(integrations)
 
         SettingsSection("Archivos de la app") {
