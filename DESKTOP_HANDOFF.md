@@ -25,6 +25,19 @@ La app en ejecución mantiene bloqueados (Windows) los `.jar` de `build/libs`. P
 - `convx.dataDir`: bases de datos, sesión y log separados (la ventana se titula "Convx (prueba)"). Para probar con cuenta, copiar `%APPDATA%\Convx\session.bin` a esa carpeta (DPAPI: mismo usuario de Windows).
 - Las carpetas `build-test*` se pueden borrar sin problema.
 
+### Prueba de humo (`scripts/smoke.ps1`) — antes de cada PR y de cada release
+```
+.\scripts\smoke.ps1              # app empaquetada (createDistributable), ~1 min
+.\scripts\smoke.ps1 -Online      # + buscar y reproducir en YouTube Music
+.\scripts\smoke.ps1 -Target dev  # modo desarrollo (:desktopHost:run)
+.\scripts\smoke.ps1 -Exe "$env:LOCALAPPDATA\Convx\Convx.exe"   # un Convx.exe ya instalado
+```
+Recorre lo que hace una persona y lo comprueba con el estado de la app **y** con las ventanas reales de Windows: arranque, instancia única, música local en una carpeta con tilde (Coil tiene que cargar la carátula `file:`), reproducir, cerrar con la X (sigue sonando, ventana oculta), un clic en el icono con la ventana cerrada (panel visible junto al reloj), otro clic lo cierra, menú del clic derecho (pausar y reanudar), doble clic (ventana sin panel), actualización ofrecida y descargada con SHA-256 contra un GitHub falso local, y salir. Deja capturas, registro e `informe.md` en `%TEMP%\convx-smoke\<fecha>` (se borra si todo pasa, salvo con `-Keep`). No toca `%APPDATA%\Convx` ni el Convx instalado, no mueve el ratón; suena un tono a -40 dB.
+- Si Windows no deja ejecutar scripts: `powershell -ExecutionPolicy Bypass -File scripts\smoke.ps1`.
+- Funciona con el control remoto de la app (`DesktopSmoke.kt`): solo con `CONVX_SMOKE_DIR`, la app ejecuta los comandos de `commands.txt` (`tray-click`, `tray-double`, `tray-menu <texto>`, `page <Destination>`, `local-folder <ruta>`, `play-local`, `play <búsqueda>`, `update-download`, `quit`) por el mismo código que el clic real, y escribe `state.json` cada 0,5 s (ventana, panel, menú, reproducción, música local, actualización y contadores de carátulas de Coil). Los valores se leen del estado vivo, no de la composición: una ventana oculta deja de recomponer.
+- Comprobado que atrapa los bugs reales: con el icono otra vez dentro de la ventana (bug de la 2.0.6) y con la URI `File.toURI()` de las carátulas, falla en «Música local», «Un clic en el icono» y «Clic derecho» (el menú tampoco se actualizaba con la ventana oculta).
+- No cubre lo que necesita un clic físico (el foco del panel desde la flecha «^», el inicio de sesión en un navegador real) ni el instalador: eso va en la lista de release de `.github/CONTRIBUTING.md`.
+
 ### Pruebas automáticas (`clients/kmp/desktopHost/src/test`)
 ```
 .\gradlew.bat -p clients/kmp :desktopHost:test                  # 138 pruebas locales (sin red)
@@ -120,7 +133,9 @@ Suite completa del build KMP (2026-12-08): 310 pruebas, 0 fallos, 16 omitidas (l
     - Publicada como release v2.0.6; la 2.0.5 instalada del usuario la encontró y se actualizó sola (primera actualización real desde GitHub).
 
 14. ✅ Mini reproductor con la ventana cerrada (2026-12-10, v2.0.7): con la ventana escondida en la bandeja, el clic en el icono no abría nada. Causa: el icono y el panel se componían dentro de la ventana principal, y Compose deja de recomponer el contenido de una ventana oculta, así que `panelOpen = true` nunca creaba el diálogo. Ahora `BackgroundTray` se compone en `main()`, a nivel de `application`, fuera de la ventana (`ConvxDesktopApp` solo entrega `PlaybackSettingsStateHolder` con `onTrayReady`; abrir la ventana pasa por `showWindowAction`). Probado con la app con la ventana escondida: un clic → el panel aparece y se dibuja completo; doble clic → la ventana vuelve y el panel no aparece.
-    - Gancho de prueba: `CONVX_DEV_TRAY_CLICK=1` esconde la ventana a los 10 s (como la X) y simula un clic en el icono a los 15 s; con `=double`, un doble clic. Ojo: Windows no le da el foco a una ventana abierta sin clic real, así que en esa prueba ni el panel ni la ventana quedan en primer plano.
+    - Publicada como v2.0.7. El gancho `CONVX_DEV_TRAY_CLICK` de esta corrección se sustituyó por la prueba de humo (punto 15).
+
+15. ✅ Prueba de humo (2026-12-10): `scripts/smoke.ps1` + `DesktopSmoke.kt` (ver «Prueba de humo» arriba). Nace de cuatro bugs seguidos que los tests no veían porque estaban entre la app y Windows (Coil, foco, ventana oculta). Pasa entera en la app empaquetada, con `-Online` y en `-Target dev`. Visto de paso: la página «Música local» dice «1 canciones».
 
 ## Próximo paso
 1. Spotify.

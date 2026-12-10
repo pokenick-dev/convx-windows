@@ -26,6 +26,7 @@ build/
 # Parallel build folders from -Pconvx.buildDirName (desktop tests and a second dev copy)
 build-test*/
 build-unit/
+build-smoke/
 
 # Local configuration file (sdk path, etc)
 local.properties
@@ -168,7 +169,9 @@ spotify/native/target/
 # Local-only folders: reference assets, resumes, dev scripts, generated/tooling output
 design-reference/
 resume/
-scripts/
+scripts/*
+!scripts/smoke.ps1
+.github/scripts/
 artifacts/
 agent/
 .agents/

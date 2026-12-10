@@ -50,17 +50,22 @@ Usa los formularios de bug o de idea, y busca antes para no repetir. Para un err
 1. Ábrelo contra `main` y con un solo propósito.
 2. Prueba el cambio en la app (`:desktopHost:run`) antes de abrirlo; casi todos los errores son visuales.
 3. Corre `:desktopHost:test` y añade una prueba si cambias lógica.
-4. Adjunta capturas para cualquier cambio visible.
-5. Los textos de la interfaz van en español, como el resto de la app.
-6. No subas secretos, claves, `local.properties` ni carpetas de compilación.
+4. Corre la prueba de humo: `.\scripts\smoke.ps1`. Abre la app empaquetada con datos de prueba y recorre lo básico (música local, reproducir, cerrar con la X, icono junto al reloj, menú, actualización). Si tu cambio añade algo que una persona hace, añádele un paso.
+5. Adjunta capturas para cualquier cambio visible.
+6. Los textos de la interfaz van en español, como el resto de la app.
+7. No subas secretos, claves, `local.properties` ni carpetas de compilación.
 
 ## Publicar una versión
 
 Solo para quien mantiene el repositorio. Las apps instaladas se actualizan desde la release marcada como «latest», así que:
 
 1. Sube `appVersion` en `clients/kmp/desktopHost/build.gradle.kts` en el mismo PR del cambio (la app la compara con la etiqueta de la release).
-2. Tras el merge, desde `main`: `.\gradlew.bat -p clients/kmp :desktopHost:packageExe`.
-3. Crea la release con la etiqueta `vX.Y.Z` (no pre-release, no borrador), adjunta `Convx-X.Y.Z.exe` y pon su SHA-256 en las notas.
+2. Tras el merge, desde `main`: `.\scripts\smoke.ps1 -Online` (tiene que pasar entera) y `.\gradlew.bat -p clients/kmp :desktopHost:packageExe`.
+3. Prueba a mano lo que la prueba de humo no puede, con el `.exe` nuevo:
+   - Instalarlo encima de la versión anterior: se actualiza en su sitio y conserva la sesión y los ajustes.
+   - Con el ratón, con el icono dentro de la flecha **^** y la ventana cerrada: un clic abre el reproductor (y se queda abierto), un clic fuera lo cierra, doble clic abre la ventana y el clic derecho muestra el menú.
+   - Si el cambio toca el inicio de sesión: iniciar sesión con el navegador predeterminado.
+4. Crea la release con la etiqueta `vX.Y.Z` (no pre-release, no borrador), adjunta `Convx-X.Y.Z.exe` y pon su SHA-256 en las notas.
 
 Las copias instaladas la ven en un máximo de 6 horas (o al momento con «Buscar ahora»). La app rechaza el archivo si su tamaño o su SHA-256 no coinciden con los de GitHub.
 

@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -448,6 +449,37 @@ fun DesktopAppShell(
         val tracks = catalog.state.first { it.pageTitle == "Search" && it.searchQuery == devQuery && !it.isLoading && it.sections.isNotEmpty() }
             .sections.flatMap { it.entries }.filterIsInstance<CatalogEntry.Track>().filter { it.isPlayable }
         if (tracks.isNotEmpty()) actions.playTracks(tracks, 0, false)
+    }
+    // Smoke test (scripts/smoke.ps1): open pages, add a music folder and play, through the same actions as clicks.
+    com.convx.music.desktop.SmokeCommand("page") { name ->
+        destination = Destination.valueOf(name)
+        navToken++
+    }
+    com.convx.music.desktop.SmokeCommand("local-folder") { path -> localLibrary.addFolder(java.io.File(path)) }
+    com.convx.music.desktop.SmokeCommand("play-local") {
+        val tracks = localLibrary.state.value.tracks
+        check(tracks.isNotEmpty()) { "no local tracks" }
+        actions.playTracks(tracks.map { it.toCatalogTrack() }, 0, false)
+    }
+    com.convx.music.desktop.SmokeCommand("play") { text ->
+        query = text
+        destination = Destination.SEARCH
+        navToken++
+        networkScope.launch {
+            val tracks = catalog.state.first { it.pageTitle == "Search" && it.searchQuery == text && !it.isLoading && it.sections.isNotEmpty() }
+                .sections.flatMap { it.entries }.filterIsInstance<CatalogEntry.Track>().filter { it.isPlayable }
+            if (tracks.isNotEmpty()) actions.playTracks(tracks, 0, false)
+        }
+    }
+    com.convx.music.desktop.SmokeReport("page") { destination.name }
+    com.convx.music.desktop.SmokeReport("local") {
+        val state = localLibrary.state.value
+        mapOf(
+            "folders" to state.folders.size,
+            "tracks" to state.tracks.size,
+            "withCover" to state.tracks.count { it.coverPath != null },
+            "scanning" to state.isScanning,
+        )
     }
 
     // Menu of the playing track, shared by the full player's "⋯" and a right click on the player bar.
