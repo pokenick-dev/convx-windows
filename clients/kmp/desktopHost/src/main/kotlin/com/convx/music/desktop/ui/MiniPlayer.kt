@@ -54,10 +54,47 @@ import java.awt.event.WindowEvent
 
 private const val PANEL_WIDTH = 340
 private const val PANEL_HEIGHT = 196
+/** Right after opening, a lost focus is Windows moving it around (not the user leaving): keep the panel. */
+private const val FOCUS_GRACE_MS = 1_000L
 
 /**
- * Convx in the notification area while it plays in the background: a click on the icon opens a small player
- * above the clock (song, previous / play / next, volume, open, quit); a double click brings the window back.
+ * Tells the clicks on the notification-area icon apart: a single click waits for the double-click time before
+ * acting (so a double click never flashes the panel first), a double click acts at once. Windows can report one
+ * double click twice (mouse event and action event); the second report is ignored.
+ */
+internal class TrayClickRouter(
+    private val doubleClickMs: Long,
+    private val now: () -> Long,
+    private val schedule: (delayMs: Long, action: () -> Unit) -> (() -> Unit),
+    private val onSingle: () -> Unit,
+    private val onDouble: () -> Unit,
+) {
+    private var cancelPending: (() -> Unit)? = null
+    private var lastDoubleAt = Long.MIN_VALUE / 2
+
+    fun click(count: Int) {
+        if (count >= 2) return doubleClick()
+        cancelPending?.invoke()
+        cancelPending = schedule(doubleClickMs) {
+            cancelPending = null
+            onSingle()
+        }
+    }
+
+    fun doubleClick() {
+        cancelPending?.invoke()
+        cancelPending = null
+        val time = now()
+        if (time - lastDoubleAt < doubleClickMs) return
+        lastDoubleAt = time
+        onDouble()
+    }
+}
+
+/**
+ * Convx in the notification area while it plays: a click on the icon opens a small player above the clock
+ * (song, previous / play / next, volume, open, quit), a double click opens the window, and a right click shows
+ * the usual menu. Works the same with the icon on the taskbar or inside its "^" overflow.
  */
 @Composable
 internal fun BackgroundTray(
@@ -71,32 +108,72 @@ internal fun BackgroundTray(
     val playback by controller.playbackSnapshot.collectAsState()
     val volume = settings.state.collectAsState().value.volume
     var panelOpen by remember { mutableStateOf(false) }
-    // The click on the icon that closes the panel (by taking the focus) must not reopen it right away.
+    // When the panel was shown and last lost the focus (clicking the icon again closes it through the focus).
+    var openedAt by remember { mutableLongStateOf(0L) }
     var closedAt by remember { mutableLongStateOf(0L) }
     val currentOnOpen by rememberUpdatedState(onOpen)
+    val currentOnQuit by rememberUpdatedState(onQuit)
+    val currentController by rememberUpdatedState(controller)
 
     val tray = remember {
         val image = Thread.currentThread().contextClassLoader.getResourceAsStream("convx.png")?.use { javax.imageio.ImageIO.read(it) }
             ?: java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB)
         TrayIcon(image, "Convx").apply { isImageAutoSize = true }
     }
+    // Right-click menu (native Windows menu).
+    val menu = remember {
+        TrayMenu(
+            onPlayPause = { currentController.togglePlayPause() },
+            onNext = { currentController.requestSkip(forward = true) },
+            onPrevious = { currentController.requestSkip(forward = false) },
+            onOpen = { panelOpen = false; currentOnOpen() },
+            onQuit = { panelOpen = false; currentOnQuit() },
+        )
+    }
+    LaunchedEffect(playback.track != null, playback.isPlaying || (playback.phase == PlaybackPhase.BUFFERING && playback.playWhenReady)) {
+        menu.update(hasTrack = playback.track != null, playing = playback.isPlaying || (playback.phase == PlaybackPhase.BUFFERING && playback.playWhenReady))
+    }
     DisposableEffect(tray) {
-        val listener = object : MouseAdapter() {
-            override fun mouseClicked(event: MouseEvent) {
-                java.awt.EventQueue.invokeLater {
-                    if (event.button == MouseEvent.BUTTON1 && event.clickCount >= 2) {
-                        panelOpen = false
-                        currentOnOpen()
-                    } else if (System.currentTimeMillis() - closedAt > 400) {
-                        panelOpen = !panelOpen
-                    }
+        val doubleClickMs = ((java.awt.Toolkit.getDefaultToolkit().getDesktopProperty("awt.multiClickInterval") as? Int) ?: 500)
+            .toLong().coerceIn(200L, 700L)
+        var wasOpenAtClick = false
+        val router = TrayClickRouter(
+            doubleClickMs = doubleClickMs,
+            now = System::currentTimeMillis,
+            schedule = { delayMs, action ->
+                val timer = javax.swing.Timer(delayMs.toInt()) { action() }.apply { isRepeats = false; start() }
+                ({ timer.stop() })
+            },
+            onSingle = {
+                // A click on the icon while the panel is open closes it (it already closed when the icon took the focus).
+                if (wasOpenAtClick) panelOpen = false else panelOpen = true
+            },
+            onDouble = {
+                panelOpen = false
+                currentOnOpen()
+            },
+        )
+        val mouse = object : MouseAdapter() {
+            override fun mousePressed(event: MouseEvent) {
+                if (event.button == MouseEvent.BUTTON1) {
+                    java.awt.EventQueue.invokeLater { wasOpenAtClick = panelOpen || System.currentTimeMillis() - closedAt < 300 }
                 }
             }
+
+            override fun mouseClicked(event: MouseEvent) {
+                if (event.button != MouseEvent.BUTTON1) return
+                java.awt.EventQueue.invokeLater { router.click(event.clickCount) }
+            }
         }
-        tray.addMouseListener(listener)
+        // Windows reports a double click on the icon as an action event.
+        val action = java.awt.event.ActionListener { java.awt.EventQueue.invokeLater { router.doubleClick() } }
+        tray.addMouseListener(mouse)
+        tray.addActionListener(action)
+        tray.popupMenu = menu.popup
         runCatching { SystemTray.getSystemTray().add(tray) }.onFailure { System.err.println("[background] no tray icon: $it") }
         onDispose {
-            tray.removeMouseListener(listener)
+            tray.removeMouseListener(mouse)
+            tray.removeActionListener(action)
             runCatching { SystemTray.getSystemTray().remove(tray) }
         }
     }
@@ -110,7 +187,7 @@ internal fun BackgroundTray(
             if (background.takeHint()) {
                 tray.displayMessage(
                     "Convx sigue sonando",
-                    "Lo tienes junto al reloj: haz clic en el icono para controlar la música o salir.",
+                    "Lo tienes junto al reloj (o en la flecha ^): un clic abre el reproductor, doble clic la ventana y clic derecho más opciones.",
                     TrayIcon.MessageType.NONE,
                 )
             }
@@ -124,7 +201,7 @@ internal fun BackgroundTray(
         },
         create = {
             ComposeDialog(null as java.awt.Window?, Dialog.ModalityType.MODELESS).apply {
-                title = "Convx"
+                title = "Convx: mini reproductor"
                 isUndecorated = true
                 isResizable = false
                 isAlwaysOnTop = true
@@ -134,6 +211,14 @@ internal fun BackgroundTray(
                 setSize(PANEL_WIDTH, PANEL_HEIGHT)
                 addWindowFocusListener(object : WindowAdapter() {
                     override fun windowLostFocus(e: WindowEvent) {
+                        val dialog = e.window
+                        if (System.currentTimeMillis() - openedAt < FOCUS_GRACE_MS) {
+                            // Just opened: Windows moved the focus (the "^" overflow closing, the taskbar taking the
+                            // click). Take it back instead of closing.
+                            javax.swing.Timer(120) { if (panelOpen) { dialog.toFront(); dialog.requestFocus() } }
+                                .apply { isRepeats = false; start() }
+                            return
+                        }
                         closedAt = System.currentTimeMillis()
                         panelOpen = false
                     }
@@ -144,6 +229,7 @@ internal fun BackgroundTray(
     ) {
         LaunchedEffect(panelOpen) {
             if (!panelOpen) return@LaunchedEffect
+            openedAt = System.currentTimeMillis()
             // Above the clock: bottom right of the work area (the screen minus the taskbar).
             val area = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
             window.setLocation(area.x + area.width - PANEL_WIDTH - 12, area.y + area.height - PANEL_HEIGHT - 12)
@@ -163,6 +249,44 @@ internal fun BackgroundTray(
                 onQuit = { panelOpen = false; onQuit() },
             )
         }
+    }
+}
+
+/** The icon's right-click menu: play / pause, next, previous, open Convx, quit. */
+internal class TrayMenu(
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onOpen: () -> Unit,
+    onQuit: () -> Unit,
+) {
+    private val playPause = java.awt.MenuItem("Reproducir").apply { addActionListener { onPlayPause() } }
+    private val next = java.awt.MenuItem("Siguiente").apply { addActionListener { onNext() } }
+    private val previous = java.awt.MenuItem("Anterior").apply { addActionListener { onPrevious() } }
+    val popup = java.awt.PopupMenu().apply {
+        add(java.awt.MenuItem("Abrir Convx").apply { addActionListener { onOpen() } })
+        addSeparator()
+        add(playPause)
+        add(next)
+        add(previous)
+        addSeparator()
+        add(java.awt.MenuItem("Salir").apply { addActionListener { onQuit() } })
+    }
+
+    fun update(hasTrack: Boolean, playing: Boolean) {
+        playPause.label = if (playing) "Pausar" else "Reproducir"
+        playPause.isEnabled = hasTrack
+        next.isEnabled = hasTrack
+        previous.isEnabled = hasTrack
+    }
+
+    /** Labels and enabled state, in menu order (for tests). */
+    internal fun items(): List<Pair<String, Boolean>> =
+        (0 until popup.itemCount).map { popup.getItem(it) }.filter { it.label != "-" }.map { it.label to it.isEnabled }
+
+    internal fun choose(label: String) {
+        val item = (0 until popup.itemCount).map { popup.getItem(it) }.first { it.label == label }
+        item.actionListeners.forEach { it.actionPerformed(java.awt.event.ActionEvent(item, java.awt.event.ActionEvent.ACTION_PERFORMED, label)) }
     }
 }
 

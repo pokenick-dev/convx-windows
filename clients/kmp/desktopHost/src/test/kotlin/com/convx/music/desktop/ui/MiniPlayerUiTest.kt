@@ -115,4 +115,73 @@ class MiniPlayerUiTest {
             dir.toFile().deleteRecursively()
         }
     }
+
+    /** A fake clock and timer queue for the click router. */
+    private class Clock {
+        var time = 0L
+        val timers = mutableListOf<Pair<Long, () -> Unit>>()
+        fun schedule(delay: Long, action: () -> Unit): () -> Unit {
+            val entry = (time + delay) to action
+            timers += entry
+            return { timers.remove(entry) }
+        }
+        fun advance(ms: Long) {
+            time += ms
+            timers.filter { it.first <= time }.forEach { timers.remove(it); it.second() }
+        }
+    }
+
+    @Test
+    fun aSingleClickWaitsAndADoubleClickNeverShowsThePanel() {
+        val clock = Clock()
+        val events = mutableListOf<String>()
+        val router = TrayClickRouter(500, { clock.time }, clock::schedule, { events += "panel" }, { events += "window" })
+
+        router.click(1)
+        clock.advance(499)
+        assertEquals(emptyList(), events, "a single click waits for the double-click time")
+        clock.advance(1)
+        assertEquals(listOf("panel"), events)
+
+        // Double click: Windows sends click(1), click(2) and an action event; only the window opens, once.
+        events.clear()
+        clock.advance(2_000)
+        router.click(1)
+        clock.advance(150)
+        router.click(2)
+        router.doubleClick()
+        clock.advance(1_000)
+        assertEquals(listOf("window"), events)
+
+        // A double click reported only as an action event (no clickCount 2) works too.
+        events.clear()
+        clock.advance(2_000)
+        router.click(1)
+        clock.advance(100)
+        router.doubleClick()
+        clock.advance(1_000)
+        assertEquals(listOf("window"), events)
+
+        // Two separate single clicks are two singles.
+        events.clear()
+        clock.advance(2_000)
+        router.click(1); clock.advance(600)
+        router.click(1); clock.advance(600)
+        assertEquals(listOf("panel", "panel"), events)
+    }
+
+    @Test
+    fun rightClickMenuFollowsPlayback() {
+        val calls = mutableListOf<String>()
+        val menu = TrayMenu({ calls += "playpause" }, { calls += "next" }, { calls += "previous" }, { calls += "open" }, { calls += "quit" })
+        menu.update(hasTrack = false, playing = false)
+        assertEquals(
+            listOf("Abrir Convx" to true, "Reproducir" to false, "Siguiente" to false, "Anterior" to false, "Salir" to true),
+            menu.items(),
+        )
+        menu.update(hasTrack = true, playing = true)
+        assertEquals(listOf("Abrir Convx" to true, "Pausar" to true, "Siguiente" to true, "Anterior" to true, "Salir" to true), menu.items())
+        listOf("Abrir Convx", "Pausar", "Siguiente", "Anterior", "Salir").forEach(menu::choose)
+        assertEquals(listOf("open", "playpause", "next", "previous", "quit"), calls)
+    }
 }

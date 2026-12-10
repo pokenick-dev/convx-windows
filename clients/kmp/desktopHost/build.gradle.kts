@@ -13,7 +13,7 @@ kotlin {
 }
 
 /** Windows app version: the installer's, shown in Settings (read at run time from jpackage.app-version). */
-val appVersion = providers.gradleProperty("appVersion").getOrElse("2.0.5")
+val appVersion = providers.gradleProperty("appVersion").getOrElse("2.0.6")
 val javacvVersion = "1.5.11"
 val ffmpegVersion = "7.1-1.5.11"
 val nativePlatform = "windows-x86_64"
