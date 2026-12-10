@@ -64,6 +64,9 @@ Requisitos: JDK 21.
 
 # Pruebas automáticas (sin red)
 .\gradlew.bat -p clients/kmp :desktopHost:test
+
+# Prueba de humo: abre la app empaquetada y recorre lo básico (no toca tus datos)
+.\scripts\smoke.ps1
 ```
 
 Para incluir Last.fm, pon `LASTFM_API_KEY` y `LASTFM_SECRET` en un `local.properties` en la raíz del repositorio (no se sube a git).

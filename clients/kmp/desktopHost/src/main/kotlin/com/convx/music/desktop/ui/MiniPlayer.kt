@@ -39,6 +39,7 @@ import androidx.compose.ui.window.DialogWindow
 import com.composables.sfsymbols.SfWeight
 import com.convx.music.catalog.presentation.RemoteArtwork
 import com.convx.music.desktop.DesktopBackground
+import com.convx.music.desktop.DesktopSmoke
 import com.convx.music.playback.PlaybackController
 import com.convx.music.playback.PlaybackPhase
 import com.convx.music.playback.PlaybackSnapshot
@@ -170,15 +171,27 @@ internal fun BackgroundTray(
         tray.addMouseListener(mouse)
         tray.addActionListener(action)
         tray.popupMenu = menu.popup
-        runCatching { SystemTray.getSystemTray().add(tray) }.onFailure { System.err.println("[background] no tray icon: $it") }
-        // Test aid (CONVX_DEV_TRAY_CLICK=1, or =double): a click on the icon 15 s after start (the window hides at 10 s).
-        val devClick = when (System.getenv("CONVX_DEV_TRAY_CLICK")) {
-            "1" -> javax.swing.Timer(15_000) { System.err.println("[background] dev tray click"); router.click(1) }
-            "double" -> javax.swing.Timer(15_000) { System.err.println("[background] dev tray double click"); router.click(1); router.doubleClick() }
-            else -> null
-        }?.apply { isRepeats = false; start() }
+        val added = runCatching { SystemTray.getSystemTray().add(tray) }.onFailure { System.err.println("[background] no tray icon: $it") }.isSuccess
+        // Smoke test: the same events Windows sends for a click, a double click (two clicks + an action event) and
+        // a menu choice.
+        val smoke = listOf(
+            DesktopSmoke.handle("tray-click") {
+                wasOpenAtClick = panelOpen || System.currentTimeMillis() - closedAt < 300
+                router.click(1)
+            },
+            DesktopSmoke.handle("tray-double") {
+                wasOpenAtClick = panelOpen || System.currentTimeMillis() - closedAt < 300
+                router.click(1)
+                router.click(2)
+                router.doubleClick()
+            },
+            DesktopSmoke.handle("tray-menu") { label -> menu.choose(label) },
+            DesktopSmoke.report("tray") {
+                mapOf("added" to added, "panelOpen" to panelOpen, "menu" to menu.items().map { (label, enabled) -> if (enabled) label else "($label)" })
+            },
+        )
         onDispose {
-            devClick?.stop()
+            smoke.forEach(AutoCloseable::close)
             tray.removeMouseListener(mouse)
             tray.removeActionListener(action)
             runCatching { SystemTray.getSystemTray().remove(tray) }

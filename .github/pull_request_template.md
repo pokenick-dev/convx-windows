@@ -19,6 +19,7 @@
 
 - [ ] Lo probé en la app (`.\gradlew.bat -p clients/kmp :desktopHost:run`).
 - [ ] `.\gradlew.bat -p clients/kmp :desktopHost:test` pasa, y añadí una prueba si cambié lógica.
+- [ ] `.\scripts\smoke.ps1` pasa.
 - [ ] El diff solo tiene cambios de este PR.
 - [ ] Los textos nuevos están en español.
 - [ ] No incluye secretos, claves ni carpetas de compilación.

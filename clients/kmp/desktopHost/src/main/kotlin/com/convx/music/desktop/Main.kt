@@ -91,6 +91,8 @@ fun main() {
     // Fallback for cipher/n challenges NewPipe can no longer read; runs only when a stream needs it.
     com.music.innertube.DesktopStreamChallenges.solver = DesktopSignatureSolver()
     startUiWatchdog()
+    // Remote control for scripts/smoke.ps1; off unless CONVX_SMOKE_DIR is set.
+    DesktopSmoke.start()
     application {
         val windowState = rememberWindowState(
             size = DpSize(1280.dp, 820.dp),
@@ -107,13 +109,8 @@ fun main() {
         // content, so a panel inside it could never open after the window was closed to the tray.
         var traySettings by remember { mutableStateOf<com.convx.music.playback.presentation.PlaybackSettingsStateHolder?>(null) }
         var showWindowAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-        // Test aid (CONVX_DEV_TRAY_CLICK set): close the window to the tray 10 s after start, as the X does.
-        if (System.getenv("CONVX_DEV_TRAY_CLICK") != null) {
-            LaunchedEffect(Unit) {
-                kotlinx.coroutines.delay(10_000)
-                if (background.closesToTray()) { mainVisible = false; background.onWindowHidden() }
-            }
-        }
+        SmokeReport("mainVisible") { mainVisible }
+        SmokeCommand("quit") { exitApplication() }
         Window(
             visible = mainVisible,
             onCloseRequest = {
@@ -262,7 +259,22 @@ private fun ConvxDesktopApp(
         }
     }
     coil3.compose.setSingletonImageLoaderFactory { context ->
-        coil3.ImageLoader.Builder(context).components { add(networkMusic.artworkFetcher()) }.build()
+        coil3.ImageLoader.Builder(context).components { add(networkMusic.artworkFetcher()) }
+            .apply { if (DesktopSmoke.enabled) eventListener(SmokeArtworkListener) }
+            .build()
+    }
+    SmokeReport("update") {
+        when (val current = updater.state.value) {
+            is UpdateState.Available -> "Available ${current.info.version}"
+            is UpdateState.ReadyToInstall -> "ReadyToInstall ${current.info.version}"
+            is UpdateState.Failed -> "Failed ${current.message}"
+            else -> current::class.simpleName
+        }
+    }
+    SmokeCommand("update-download") {
+        val current = updater.state.value
+        check(current is UpdateState.Available) { "no update offered ($current)" }
+        updater.download(current.info)
     }
     val libraryDatabase = remember {
         buildMusicLibraryDatabase(Room.databaseBuilder<MusicLibraryDatabase>(DesktopPaths.file("client-library.db")))
@@ -301,6 +313,16 @@ private fun ConvxDesktopApp(
         remember(innertube) { innertube.locale = desktopContentLocale(); true }
         val playbackController = koinInject<PlaybackController>()
         LaunchedEffect(playbackController) { onPlaybackReady(playbackController) }
+        SmokeReport("playback") {
+            val snapshot = playbackController.playbackSnapshot.value
+            mapOf(
+                "phase" to snapshot.phase.name,
+                "isPlaying" to snapshot.isPlaying,
+                "title" to snapshot.track?.title,
+                "positionMs" to snapshot.positionMs,
+                "error" to snapshot.errorMessage,
+            )
+        }
         val playback by playbackController.playbackSnapshot.collectAsState()
         // Discord status and Last.fm scrobbles follow what plays.
         // The tray icon itself is composed by main(), outside the window (see traySettings there).
