@@ -509,8 +509,9 @@ class DesktopIntegrations internal constructor(
     }
 
     fun disconnectLastFm(message: String? = null) {
-        saveSettings { it.copy(lastFmUser = null, lastFmSessionKey = null) }
+        // Message first: whoever sees the session gone also sees why.
         mutableState.update { it.copy(lastFmMessage = message) }
+        saveSettings { it.copy(lastFmUser = null, lastFmSessionKey = null) }
     }
 
     fun setScrobbleEnabled(enabled: Boolean) = saveSettings { it.copy(scrobbleEnabled = enabled) }

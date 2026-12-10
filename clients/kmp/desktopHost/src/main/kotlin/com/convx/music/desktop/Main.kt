@@ -113,7 +113,7 @@ fun main() {
                     exitApplication()
                 }
             },
-            title = if (System.getProperty("convx.dataDir").isNullOrBlank()) "Convx" else "Convx (prueba)",
+            title = if (DesktopPaths.customDataDirectory == null) "Convx" else "Convx (prueba)",
             state = windowState,
             icon = remember { appIcon() },
             onPreviewKeyEvent = { event ->
@@ -218,6 +218,23 @@ private fun ConvxDesktopApp(
     DisposableEffect(integrations) { onDispose { integrations.close() } }
     val playStats = remember { DesktopPlayStats() }
     DisposableEffect(playStats) { onDispose { playStats.flush() } }
+    // New versions from the GitHub releases: checked on start and every few hours; "Actualizar" by the logo.
+    val updater = remember { DesktopUpdater() }
+    DisposableEffect(updater) {
+        updater.start()
+        onDispose { updater.close() }
+    }
+    // Test aid (CONVX_DEV_AUTOUPDATE=1): download and install an offered update without clicks.
+    if (System.getenv("CONVX_DEV_AUTOUPDATE") == "1") {
+        val updateState by updater.state.collectAsState()
+        LaunchedEffect(updateState) {
+            when (val current = updateState) {
+                is UpdateState.Available -> updater.download(current.info)
+                is UpdateState.ReadyToInstall -> updater.install(onQuit)
+                else -> Unit
+            }
+        }
+    }
     coil3.compose.setSingletonImageLoaderFactory { context ->
         coil3.ImageLoader.Builder(context).components { add(networkMusic.artworkFetcher()) }.build()
     }
@@ -329,6 +346,8 @@ private fun ConvxDesktopApp(
                 networkMusic = networkMusic,
                 integrations = integrations,
                 background = background,
+                updater = updater,
+                onQuit = onQuit,
                 playStats = playStats,
                 listenTogether = listenTogether,
                 isSignedIn = account.account is MusicAccountState.SignedIn,

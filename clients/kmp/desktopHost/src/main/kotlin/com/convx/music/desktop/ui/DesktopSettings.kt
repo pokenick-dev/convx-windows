@@ -56,6 +56,8 @@ fun DesktopSettingsPage(
     modifier: Modifier = Modifier,
     integrations: com.convx.music.desktop.DesktopIntegrations? = null,
     background: com.convx.music.desktop.DesktopBackground? = null,
+    updater: com.convx.music.desktop.DesktopUpdater? = null,
+    onShowUpdate: () -> Unit = {},
 ) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 28.dp),
@@ -186,6 +188,7 @@ fun DesktopSettingsPage(
             }
         }
 
+        if (updater != null) UpdatesSection(updater, onShowUpdate)
         if (background != null && background.trayAvailable) {
             val backgroundSettings by background.settings.collectAsState()
             SettingsSection("Ventana") {
@@ -378,6 +381,36 @@ private fun IntegrationsSection(integrations: com.convx.music.desktop.DesktopInt
             SettingsRow(icon = "music.note.list", title = "Enviar lo que escucho", subtitle = "Tras la mitad de la canción o 4 minutos") {
                 CxSwitch(settings.scrobbleEnabled, integrations::setScrobbleEnabled, tag = "Enviar lo que escucho")
             }
+        }
+    }
+}
+
+@Composable
+private fun UpdatesSection(updater: com.convx.music.desktop.DesktopUpdater, onShowUpdate: () -> Unit) {
+    val state by updater.state.collectAsState()
+    val updateSettings by updater.settings.collectAsState()
+    SettingsSection("Actualizaciones") {
+        SettingsRow(
+            icon = "arrow.down.circle",
+            title = "Convx ${updater.currentVersion ?: "(desarrollo)"}",
+            subtitle = updateStatusText(state, updater.currentVersion),
+        ) {
+            if (state.offered() != null) {
+                PillButton("Ver actualización", null, onShowUpdate, filled = true)
+            } else {
+                PillButton(
+                    "Buscar ahora", null, { updater.checkNow() }, filled = false,
+                    enabled = updater.currentVersion != null && state != com.convx.music.desktop.UpdateState.Checking,
+                )
+            }
+        }
+        SettingsDivider()
+        SettingsRow(
+            icon = "clock.arrow.circlepath",
+            title = "Buscar actualizaciones automáticamente",
+            subtitle = "Al abrir Convx y cada 6 horas; si hay una nueva versión aparece «Actualizar» junto al logo",
+        ) {
+            CxSwitch(updateSettings.autoCheck, updater::setAutoCheck, tag = "Buscar actualizaciones automáticamente")
         }
     }
 }
