@@ -1,0 +1,115 @@
+# Convx Desktop (Windows) — contexto para continuar
+
+## Objetivo
+Convx es una app Android (Kotlin, Compose, Media3; ~208k líneas en `app/`). Se está creando una **versión nativa de Windows reducida** reutilizando la capa Kotlin Multiplatform que ya existe en el repo. Entregable final: instalador `.exe` (Compose Desktop `packageExe`). Ahora mismo se prueba en **modo dev**.
+
+Alcance inicial: navegar/Home, búsqueda, reproducir, cola, letras, temporizador, Modules, inicio de sesión. Después se añadieron descargas y el **bloque 5**: crossfade/AutoMix, música en red (SMB/WebDAV), Discord + Last.fm, Estadísticas y Escuchar juntos. Pendiente: instalador `.exe` probado y Spotify. Fuera de alcance: ecualizador.
+
+## Cómo correr
+Desde la raíz del repo (PowerShell):
+```
+.\gradlew.bat -p clients/kmp :desktopHost:run --console=plain
+```
+o doble clic en `run-dev.cmd` (mata la instancia previa con título "Convx" y escribe la salida de Gradle en `run-dev.log`).
+
+Instalador: `.\gradlew.bat -p clients/kmp :desktopHost:packageExe` → `clients/kmp/desktopHost/build/compose/binaries/main/exe/`.
+
+**Log de la app en dev**: `clients/kmp/desktopHost/build/logs/convx.log` (stdout/stderr redirigidos ahí; también `hs_err_pid*.log` si la JVM se cae). En la app instalada el log va a `%APPDATA%\Convx\convx.log`. Ajustes → "Registro" lo abre.
+
+### Probar sin tocar la instancia que está abierta
+La app en ejecución mantiene bloqueados (Windows) los `.jar` de `build/libs`. Para compilar y abrir otra copia en paralelo:
+```
+.\gradlew.bat -p clients/kmp :desktopHost:run "-Pconvx.buildDirName=build-test" "-Pconvx.dataDir=<carpeta>"
+```
+- `convx.buildDirName` (en `clients/kmp/build.gradle.kts`): todos los módulos compilan en `<módulo>/build-test` en vez de `build/`.
+- `convx.dataDir`: bases de datos, sesión y log separados (la ventana se titula "Convx (prueba)"). Para probar con cuenta, copiar `%APPDATA%\Convx\session.bin` a esa carpeta (DPAPI: mismo usuario de Windows).
+- Las carpetas `build-test*` se pueden borrar sin problema.
+
+### Pruebas automáticas (`clients/kmp/desktopHost/src/test`)
+```
+.\gradlew.bat -p clients/kmp :desktopHost:test                  # 138 pruebas locales (sin red)
+.\gradlew.bat -p clients/kmp :desktopHost:test -Pnetwork=true   # + las de YouTube real
+.\gradlew.bat -p clients/kmp :desktopHost:test -PlistenTogether=ws://127.0.0.1:8787   # + Escuchar juntos contra el servidor local
+```
+Suite completa del build KMP (2026-12-08): 310 pruebas, 0 fallos, 16 omitidas (las que necesitan red o servidor). Para `-PlistenTogether`: en `listen-together-server/`, `npm ci` y `npx wrangler dev --local --port 8787 --ip 127.0.0.1`.
+- `NetworkMusicTest` — servidor WebDAV falso (JDK `HttpServer`, auth básica): explorar, portadas, escanear, reproducir por el puente HTTP local + FFmpeg y saltar (petición `Range`), contraseña incorrecta, persistencia DPAPI y archivo corrupto. `NetworkMusicUiTest` — página y diálogo de servidor.
+- `IntegrationsTest` — Discord (IPC falso) y Last.fm (API falsa que comprueba la firma md5): estado, limpiar al pausar, reconexión, regla de scrobble (mitad o 4 min, > 30 s), cola pendiente, sesión revocada (error 9).
+- `StatsUiTest` — conteo de escuchas (30 s), periodos, resumen y página. `ListenTogetherTest` (gated) — anfitrión + invitado reales contra `wrangler dev`. `SidebarScrollTest` — degradado de la barra lateral al desplazarse (imagen renderizada).
+- `DesktopDownloadsTest` — gestor de descargas contra un servidor HTTP local que imita googlevideo (tramos, URL caducada 403, servidor sin `Range`, errores, cancelación, 2 en paralelo, reinicio, índice corrupto, archivo bloqueado por el reproductor, cambio de formato, orden de álbum).
+- `DownloadsUiTest` — menús (Descargar / Cancelar / Quitar) y la página «Descargas» renderizada con Compose.
+- `RealDownloadTest` — «Descargar» de un álbum real por `DesktopEntryActions`, cada archivo decodificado hasta el final y reproducido desde disco.
+- `PlaybackBehaviourTest` — controlador y deck FFmpeg reales con WAV generados (volumen 0): repetir off/todo/una, aleatorio (y su orden original tras reiniciar), saltar silencios, calidad, «Reintentar audio».
+- `EntryActionsTest` — colocación en la cola (a continuación / al final / duplicados), álbum/playlist desde el menú, enlaces al portapapeles, suscripción, quitar del historial.
+- `PlaylistEditorTest` — quitar/mover/renombrar/borrar contra un YouTube simulado que aplica las ediciones; playlists de varias páginas, canciones ocultas, clics rápidos en orden, rechazos.
+- `MenusSettingsUiTest` — contenido de todos los menús, cabecera de playlist propia, flechas, Ajustes (interruptores y calidad), diálogos.
+- `SettingsPersistenceTest` — ajustes y aleatorio/repetir en la base SQLite real, ida y vuelta.
+- `RealMenusSettingsTest` (-Pnetwork) — calidad baja/alta, filtro explícito, radio de artista, letras, playlists >100 canciones completas, y edición de una playlist **privada temporal** en la cuenta guardada (se crea y se borra); además: estado «Me gusta» real (`likeButtonRenderer.likeStatus`) en filas de álbum y en el reproductor, artistas suscritos marcados como tales, y la búsqueda separa episodios de podcast de «Canciones».
+- Ronda manual en la app (capturas, 2026-12-07): menús de canción/álbum/artista/reproductor, letras con desfase, Ajustes persistentes, y en una playlist propia temporal: añadir un álbum entero, mover, quitar, renombrar, borrar (cuenta restaurada después). Al crear una playlist desde el selector aparece al momento en la barra lateral y se resincroniza a los 4 s.
+- Probar sin conexión: `-Pconvx.sysProps=https.proxyHost=127.0.0.1,https.proxyPort=9,http.proxyHost=127.0.0.1,http.proxyPort=9` en `:desktopHost:run` (propiedades de sistema separadas por comas; el `run` de Compose ignora `jvmArgs` añadidos).
+
+### Diagnósticos sin interfaz (`clients/kmp/desktopHost`)
+- `:desktopHost:diagResolve [-PvideoId=<id>] [-Psession=true] [-Ppotoken=true] [-Plyrics=true -Ptitle=… -Partist=… -PdurationMs=…]` — resuelve una pista con el resolver real, la decodifica 3 s con FFmpeg e imprime el trace `[stream]` de cada cliente; con `-Plyrics` lista qué devuelve cada proveedor de letras.
+- `:desktopHost:diagSmtc` — prueba aislada de los controles multimedia de Windows (ventana vacía + metadatos de ejemplo + imprime los botones pulsados).
+
+## Estructura relevante
+- Build KMP: `clients/kmp/` (settings propio, `-p clients/kmp`). Los módulos compartidos viven en `feature/*`, `core/*` y se incluyen con `projectDir` desde `clients/kmp/settings.gradle.kts`.
+- **Módulo `clients/kmp/desktopHost/`** (Kotlin JVM + Compose Desktop) — todo el código de escritorio:
+  - `Main.kt` — `application { Window }`, Koin, instancia única, controles multimedia de Windows, redirección de logs y **watchdog del hilo de UI** (si el EDT no responde 4 s, vuelca stacks al log). Atajos: teclas multimedia (si el SMTC no está activo) y Ctrl+←/→. Instala `innertubeStreamTrace` (líneas `[stream]` en el log) y `DesktopStreamChallenges.solver`.
+  - `DesktopPlaybackController.kt` — implementa `PlaybackController` (modelado sobre el de iOS, sin crossfade/EQ). Cola, checkpoint (guarda también la duración de la pista actual para restaurar la barra al reabrir), sleep timer. Mensajes de error en español según `AudioStreamUnavailableException.reason`; recuerda 30 min las pistas que YouTube rechaza (salvo "requiere cuenta") y salta a la siguiente de la cola.
+  - `FfmpegAudioDeck.kt` — reproducción con JavaCV/FFmpeg (MP4/AAC y WebM/Opus → PCM 16-bit estéreo 48 kHz → `javax.sound`). Hilo propio con stack de 64 MB, `threads=1`, **sin `FFmpegLogCallback`** (callbacks desde hilos nativos crashean la JVM en Windows).
+  - `BrowserSignIn.kt` + `DesktopSignIn.kt` — login por DevTools Protocol con un perfil propio del navegador (`%APPDATA%\Convx\signin-profile`). `installedChromiumBrowsers()` (Edge primero) se comparte con `HeadlessChromium`.
+  - `DesktopPlatform.kt` — rutas (`%APPDATA%\Convx`, o `convx.dataDir`) y `SecureSessionStore` con DPAPI.
+  - `DesktopLyrics.kt` — letras en el reproductor grande: `LyricsStateHolder(desktopLyricsSources(innertube))`, posición como estado de Compose redibujada por fotograma (`SmoothPlaybackClock`), textos en español.
+  - `DesktopSleepTimer.kt` — temporizador como diálogo de escritorio (no la hoja de iOS).
+  - **Motor JS (Edge sin ventana)**:
+    - `HeadlessChromium.kt` — lanza Edge/Chrome `--headless=new` con perfil temporal (`%TEMP%\convx-botguard-*`, se limpia) y `CdpConnection` (DevTools: llamadas por id, `Runtime.evaluate` con promesas, interceptación `Fetch`).
+    - `DesktopWebPoTokenProvider.kt` — PO tokens de BotGuard con el mismo `po_token.html` que Android (copiado desde `clients/kmp/shared/.../composeResources/files/po_token.html` por `processResources`). Página servida en `https://www.youtube.com/convx-botguard` vía `Fetch`, sin red. Se cierra tras 5 min sin uso.
+    - `DesktopSignatureSolver.kt` — resuelve `sig` y `n` de las URLs cifradas con **yt-dlp/ejs 0.8.0** (`src/main/resources/ejs/`, Unlicense, ver su README con hashes) dentro de un **Web Worker** (sin DOM: en la página el player toma otro camino y hasta navega). Usa la variante `tv` del player (`tv-player-ias.vflset/tv-player-ias.js`), como yt-dlp; la `main` falla al prepararse. Prepara el player una vez por versión (~0,9 s).
+  - `DesktopDownloads.kt` — descargas para escuchar sin conexión: resuelve la pista igual que al reproducir, baja el audio en tramos de 2 MiB con `Range` (reanuda y vuelve a resolver si la URL caduca con 403/410), 2 a la vez, y guarda audio + portada + `index.json` en `%APPDATA%\Convx\downloads`. `OfflineAudioStreamResolver` (el primero de la cadena en `Main.kt`) reproduce el archivo del disco si la pista está descargada. UI: página «Descargas» (`ui/Downloads.kt`), «Descargar / Cancelar descarga / Quitar descarga» en los menús de canción, «Descargar» en álbumes y playlists, marca en las filas. Diagnóstico: `:desktopHost:diagDownload [-PvideoId=<id>]`.
+  - `DesktopNetworkMusic.kt` + `ui/NetworkMusic.kt` — «Música en red»: servidores SMB/WebDAV (`network-storage`), credenciales con DPAPI (`network-sources.bin`), FFmpeg lee los archivos por `NetworkMediaHttpServer` en 127.0.0.1 con `Range`.
+  - `DesktopIntegrations.kt` — estado en Discord (IPC por `\\.\pipe\discord-ipc-N`, todo en un hilo) y Last.fm (ahora suena + scrobbles, sesión en `integrations.bin` con DPAPI). Las claves de Last.fm se leen de `local.properties` (`LASTFM_API_KEY`/`LASTFM_SECRET`) solo en `run`; sin claves la opción aparece desactivada.
+  - `DesktopPlayStats.kt` + `ui/Stats.kt` — «Estadísticas»: escuchas en `stats.jsonl`, periodos semana…todo, artistas y canciones más escuchados.
+  - `DesktopListenTogether.kt` + `ui/ListenTogether.kt` — «Escuchar juntos» con el servidor `listen-together-server` (Worker de Cloudflare): crear/unirse, el anfitrión aprueba, sincroniza pista/play/pausa/salto (solo YouTube Music), corrige desfase > 1,5 s, reconecta. Servidor: `-Dconvx.listenTogether.server` o el selector de la página.
+  - `WindowsMediaControls.kt` — System Media Transport Controls por COM/WinRT con JNA (vtables a mano, hilo MTA propio): título/artista/portada/estado en el panel multimedia de Windows y botones/teclas multimedia aunque la ventana no tenga foco. Probado con `diagSmtc` y en la app.
+  - `SingleInstance.kt` — un Convx por carpeta de datos (lock + socket local); la segunda ejecución trae la ventana al frente y sale.
+  - `DiagResolve.kt`, `DiagSmtc.kt` — diagnósticos (ver arriba).
+  - **`ui/`** — interfaz propia de Windows (reemplaza a `ConvxMusicClientShell` + `MusicBrowserScreen`, que ya no se usan en escritorio):
+    - `DesktopTheme.kt`, `DesktopSidebar.kt` (incluye Ajustes), `DesktopBrowser.kt`, `DesktopPlayer.kt` (`ThinSlider`, `QueuePanel`), `WindowsChrome.kt`.
+    - `DesktopAppShell.kt` — navegación, búsqueda, reproductor completo con letras (💬), cola lateral dentro del reproductor, "Me gusta" del tema actual (`CatalogLibraryActionStateHolder` + estado `isInLibrary` recordado al encolar), página de Ajustes.
+    - `DesktopSettings.kt` — Ajustes: cuenta, volumen, temporizador, carpeta de datos, registro, versión.
+    - Ganchos de desarrollo: `CONVX_DEV_QUERY`, `CONVX_DEV_OPEN`, `CONVX_DEV_PAGE`, `CONVX_DEV_PAUSE`.
+  - `build.gradle.kts` — deps (javacv/ffmpeg `windows-x86_64`, jna-platform, `lyrics-core`/`lyrics-data`), `javaHome` = toolchain JDK 21, `jvmArgs -Xmx1g -Xss16m`, nativeDistributions Exe/Msi, tareas `diagResolve`/`diagSmtc`, `convx.logDir`/`convx.dataDir` para tareas `JavaExec`.
+
+### Cambios en código compartido (afectan también a Android/iOS)
+- `core/innertube`:
+  - `InnertubePlatform.desktop.kt` — **OkHttp en vez de Ktor CIO** (CIO rechaza cabeceras > 8 KiB de music.youtube.com → los invitados nunca obtenían `visitorData`). Respaldo `DesktopStreamChallenges` para firma/`n`/`signatureTimestamp` cuando NewPipe falla (y salta NewPipe 30 min tras un fallo).
+  - `mappers/AccountMapper.kt` — `visitorData` se busca en profundidad en `sw.js_data` (YouTube cambió el anidamiento).
+  - `InnertubeAudioStreamResolver.kt` — invitados piden `visitorData` antes del primer cliente; PO token de streaming ligado al **`dataSyncId` con sesión** (a `visitorData` sin sesión); `AudioStreamUnavailableException` con motivo; trace opcional `innertubeStreamTrace`.
+  - `AudioStreamProbe.kt` — trace del código HTTP del probe. `pages/NewPipe.kt` — trace de errores de NewPipe.
+  - `models/MusicResponsiveListItemRenderer.kt` + `YTItem.kt` + `pages/PlaylistPage.kt`/`AlbumPage.kt` — canciones en gris de YouTube (`MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT`) → `isPlayable = false`.
+- `core/hig/CupertinoSlider.kt` — la animación interna se recrea si cambia `valueRange` (la barra quedaba llena al llegar la duración).
+- `feature/playback/presentation`:
+  - `PlaybackPlayerSurfaces.kt` — huecos opcionales en `PlaybackFullPlayer`: `lyricsContent`, `queueContent`, `isLiked/onToggleLike`; valor del slider siempre dentro del rango (crash `Size(… x 6) is out of range`).
+  - `PlaybackLyrics.kt` — rediseño: estrofas en bloques, énfasis por línea, skeleton, bordes difuminados, recarga por icono, vuelta automática a la línea actual (4 s) con píldora de flecha dinámica, `LyricsStrings` para traducir.
+  - `LyricsStateHolder.kt` — descarta documentos que no son letra (líneas > 300 caracteres o < 3 líneas).
+  - `PlaybackSleepTimerSheet.kt` — el backdrop del slider ya no contiene al slider (recursión infinita en Skia → `0xC00000FD`).
+- `feature/catalog/presentation/MusicBrowserScreen.kt` — claves únicas en `LazyColumn`; `textStyle` visible en los campos de texto.
+- `clients/kmp/build.gradle.kts` — opción `convx.buildDirName`.
+
+## Historial de problemas y estado
+1. ✅ Compila en Windows (Gradle 9.8.2, Kotlin 2.4.20, Compose MP 1.12.1, JDK 21 por toolchain).
+2. ✅ Crash `0xC00000FD`: no era NewPipe/Rhino sino el slider con efecto cristal del temporizador (backdrop que se contenía a sí mismo).
+3. ✅ Búsqueda, letras, temporizador, cola, restauración al reabrir, "Me gusta", ajustes.
+4. ✅ Reproducción **sin sesión** (VISIONOS con `visitorData`; respaldo WEB_REMIX + PO token + solver).
+5. ✅ Pistas con URLs cifradas (p. ej. "OHH BABY") suenan con cuenta por WEB_REMIX a 256 kbps.
+6. ✅ Controles multimedia de Windows e instancia única.
+7. Conocido: si YouTube cambia el player de forma que ejs 0.8.0 no lo entienda, actualizar `resources/ejs/` a una versión nueva (yt-dlp fija la versión que soporta en su `pyproject.toml`). El camino invitado WEB_REMIX + PO token no se ha visto de punta a punta porque VISIONOS resuelve antes.
+8. Avisos inofensivos: Skiko 0.9.4.2 (coil) vs 0.150.1, warnings de iOS/AGP, SLF4J sin proveedor.
+9. ✅ Bloque 5 probado en la app (2026-12-08): WebDAV real (servidor Python local), Discord real, Estadísticas con escuchas reales, Escuchar juntos con un invitado Node contra `wrangler dev`. Sin probar de verdad: Last.fm (faltan claves de API) y SMB (sin permisos de administrador para crear un recurso compartido). Conocido: una pista ya precargada de un servidor que se acaba de quitar todavía suena.
+
+10. ✅ Instalador (2026-12-08): `packageExe` → `Convx-2.0.4.exe` (~200 MB, WiX lo baja Compose). Probado: instalación silenciosa (`Convx-2.0.4.exe /qn INSTALLDIR=<carpeta>`), 508 archivos, accesos directos en el escritorio y el menú Inicio, desinstalación limpia (`msiexec /x {ProductCode} /qn`, que no borra `%APPDATA%\Convx`). La imagen de la app (`createDistributable`) arrancada con `-Dconvx.dataDir` añadido a `app/Convx.cfg`: busca, resuelve (VISIONOS), decodifica AAC con FFmpeg, SMTC conectado, log en la carpeta de datos. Lleva `po_token.html` y `ejs/`. Las claves de Last.fm entran como `lastfm.properties` (tarea `writeLastFmKeys`) solo si están en `local.properties`.
+    - Gancho extra: `CONVX_DEV_PLAY=1` (con `CONVX_DEV_QUERY`) reproduce la primera canción de los resultados; con `CONVX_DEV_PAUSE=1` se pausa al empezar.
+
+## Próximo paso
+1. Spotify.
+2. Opcional: firmar el `.exe` (sin firma, SmartScreen avisa al instalar).
