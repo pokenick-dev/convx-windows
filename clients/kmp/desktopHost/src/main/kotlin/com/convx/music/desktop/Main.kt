@@ -103,6 +103,17 @@ fun main() {
         // Closing hides the window and the music goes on (notification-area icon + mini player), unless turned off.
         val background = remember { DesktopBackground() }
         var mainVisible by remember { mutableStateOf(true) }
+        // The tray icon and its mini player live outside the main window: a hidden window stops composing its
+        // content, so a panel inside it could never open after the window was closed to the tray.
+        var traySettings by remember { mutableStateOf<com.convx.music.playback.presentation.PlaybackSettingsStateHolder?>(null) }
+        var showWindowAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+        // Test aid (CONVX_DEV_TRAY_CLICK set): close the window to the tray 10 s after start, as the X does.
+        if (System.getenv("CONVX_DEV_TRAY_CLICK") != null) {
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(10_000)
+                if (background.closesToTray()) { mainVisible = false; background.onWindowHidden() }
+            }
+        }
         Window(
             visible = mainVisible,
             onCloseRequest = {
@@ -185,12 +196,27 @@ fun main() {
             }
             DisposableEffect(window) {
                 SingleInstance.onActivate = showWindow
-                onDispose { SingleInstance.onActivate = null }
+                showWindowAction = showWindow
+                onDispose {
+                    SingleInstance.onActivate = null
+                    showWindowAction = null
+                }
             }
             ConvxDesktopApp(
                 onPlaybackReady = { playbackRef = it },
+                onTrayReady = { traySettings = it },
                 background = background,
-                onShowWindow = showWindow,
+                onQuit = ::exitApplication,
+            )
+        }
+        val trayController = playbackRef
+        val settingsHolder = traySettings
+        if (trayController != null && settingsHolder != null) {
+            BackgroundTray(
+                background = background,
+                controller = trayController,
+                settings = settingsHolder,
+                onOpen = { showWindowAction?.invoke() },
                 onQuit = ::exitApplication,
             )
         }
@@ -200,8 +226,8 @@ fun main() {
 @Composable
 private fun ConvxDesktopApp(
     onPlaybackReady: (PlaybackController) -> Unit,
+    onTrayReady: (com.convx.music.playback.presentation.PlaybackSettingsStateHolder) -> Unit,
     background: DesktopBackground,
-    onShowWindow: () -> Unit,
     onQuit: () -> Unit,
 ) {
     val moduleEnvironment = remember { ModuleEnvironment(DesktopModuleStore()) }
@@ -277,13 +303,9 @@ private fun ConvxDesktopApp(
         LaunchedEffect(playbackController) { onPlaybackReady(playbackController) }
         val playback by playbackController.playbackSnapshot.collectAsState()
         // Discord status and Last.fm scrobbles follow what plays.
-        BackgroundTray(
-            background = background,
-            controller = playbackController,
-            settings = koinInject<com.convx.music.playback.presentation.PlaybackSettingsStateHolder>(),
-            onOpen = onShowWindow,
-            onQuit = onQuit,
-        )
+        // The tray icon itself is composed by main(), outside the window (see traySettings there).
+        val playbackSettings = koinInject<com.convx.music.playback.presentation.PlaybackSettingsStateHolder>()
+        LaunchedEffect(playbackSettings) { onTrayReady(playbackSettings) }
         val listenTogether = remember(playbackController) { DesktopListenTogether(playbackController) }
         DisposableEffect(listenTogether) { onDispose { listenTogether.close() } }
         LaunchedEffect(playbackController, integrations) {

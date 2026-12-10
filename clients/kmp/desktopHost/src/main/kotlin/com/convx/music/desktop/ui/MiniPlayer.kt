@@ -171,7 +171,14 @@ internal fun BackgroundTray(
         tray.addActionListener(action)
         tray.popupMenu = menu.popup
         runCatching { SystemTray.getSystemTray().add(tray) }.onFailure { System.err.println("[background] no tray icon: $it") }
+        // Test aid (CONVX_DEV_TRAY_CLICK=1, or =double): a click on the icon 15 s after start (the window hides at 10 s).
+        val devClick = when (System.getenv("CONVX_DEV_TRAY_CLICK")) {
+            "1" -> javax.swing.Timer(15_000) { System.err.println("[background] dev tray click"); router.click(1) }
+            "double" -> javax.swing.Timer(15_000) { System.err.println("[background] dev tray double click"); router.click(1); router.doubleClick() }
+            else -> null
+        }?.apply { isRepeats = false; start() }
         onDispose {
+            devClick?.stop()
             tray.removeMouseListener(mouse)
             tray.removeActionListener(action)
             runCatching { SystemTray.getSystemTray().remove(tray) }
