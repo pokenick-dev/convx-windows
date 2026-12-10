@@ -132,7 +132,9 @@ class EntryActionsTest {
         assertEquals("«a» ya está sonando", lastNotice())
         onEdt { actions.enqueue(listOf(request("c"), request("e"), request("f")), "«x»") }
         assertEquals(listOf("a", "b", "c", "d", "e", "f"), ids())
-        assertEquals("2 canciones añadidas a la cola (1 ya estaban en la cola)", lastNotice())
+        assertEquals("2 canciones añadidas a la cola (1 ya estaba en la cola)", lastNotice())
+        onEdt { actions.enqueue(listOf(request("d"), request("e"), request("g")), "«y»") }
+        assertEquals("1 canción añadida a la cola (2 ya estaban en la cola)", lastNotice())
     }
 
     @Test

@@ -64,7 +64,7 @@ internal fun DownloadsPage(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val running = state.active.values.count { it !is DownloadStatus.Failed }
                     val summary = buildString {
-                        append(if (state.tracks.isEmpty()) "Nada descargado todavía" else "${state.tracks.size} canciones · ${formatBytes(state.totalBytes)}")
+                        append(if (state.tracks.isEmpty()) "Nada descargado todavía" else "${com.convx.music.desktop.songs(state.tracks.size)} · ${formatBytes(state.totalBytes)}")
                         if (running > 0) append(" · descargando $running")
                     }
                     CxText(summary, size = 13.sp, color = Cx.SecondaryLabel)
@@ -121,7 +121,7 @@ internal fun DownloadsPage(
         if (confirmClear) {
             ConfirmDialog(
                 title = "¿Borrar todas las descargas?",
-                message = "Se eliminarán ${state.tracks.size} canciones (${formatBytes(state.totalBytes)}) de este PC y se cancelarán las descargas en curso.",
+                message = "Se ${if (state.tracks.size == 1) "eliminará" else "eliminarán"} ${com.convx.music.desktop.songs(state.tracks.size)} (${formatBytes(state.totalBytes)}) de este PC y se cancelarán las descargas en curso.",
                 confirmLabel = "Borrar",
                 onConfirm = {
                     downloads.removeAll()

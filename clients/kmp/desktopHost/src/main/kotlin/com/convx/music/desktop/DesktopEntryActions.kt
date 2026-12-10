@@ -96,8 +96,12 @@ internal class DesktopEntryActions(
             when {
                 placed.isEmpty() && requested.size == 1 && requested[0].id == current?.id -> "$label ya está sonando"
                 placed.isEmpty() -> if (requested.size == 1) "$label ya está en la cola" else "Esas canciones ya están en la cola"
-                placed.size == requested.size -> if (requested.size == 1) "$label $oneDone" else "$label: ${placed.size} canciones $manyDone"
-                else -> "${placed.size} canciones $manyDone (${requested.size - placed.size} ya estaban en la cola)"
+                placed.size == requested.size -> if (requested.size == 1) "$label $oneDone" else "$label: ${songs(placed.size)} $manyDone"
+                else -> {
+                    val skipped = requested.size - placed.size
+                    "${songs(placed.size)} ${if (placed.size == 1) oneDone else manyDone} " +
+                        "($skipped ${if (skipped == 1) "ya estaba" else "ya estaban"} en la cola)"
+                }
             },
         )
     }
@@ -143,8 +147,10 @@ internal class DesktopEntryActions(
                 added == 0 && tracks.size == 1 -> "$label ya está descargada"
                 added == 0 -> "Esas canciones ya están descargadas"
                 tracks.size == 1 -> "Descargando $label"
-                added == tracks.size -> "Descargando $label: $added canciones"
-                else -> "Descargando $added canciones (${tracks.size - added} ya estaban descargadas)"
+                added == tracks.size -> "Descargando $label: ${songs(added)}"
+                else -> (tracks.size - added).let { skipped ->
+                    "Descargando ${songs(added)} ($skipped ${if (skipped == 1) "ya estaba descargada" else "ya estaban descargadas"})"
+                }
             },
         )
     }
