@@ -1,138 +1,90 @@
 <div align="center">
-  <img src="assets/banner dark.png" width="1000" alt="Convx poster with the words Just Listen and a phone displaying the music player">
-  <h1>Convx</h1>
-  <p><strong>An open-source Android music player with a calm, glass-inspired interface.</strong></p>
+  <h1>Convx para Windows</h1>
+  <p><strong>Port para Windows de <a href="https://github.com/cosmictaserdev-creator/Convx">Convx</a>, el reproductor de música open source para Android.</strong></p>
   <p>
-    <a href="https://github.com/cosmictaserdev-creator/Convx/releases/tag/2.0.4-nightly">
-      <img src="https://img.shields.io/badge/Download-Nightly%202.0.4-5268D8?style=for-the-badge&logo=android&logoColor=white" alt="Download Convx Nightly 2.0.4">
-    </a>
-    <a href="https://github.com/cosmictaserdev-creator/Convx/releases/latest">
-      <img src="https://img.shields.io/badge/Stable-Outdated-888888?style=for-the-badge&logo=android&logoColor=white" alt="The current stable Convx release is outdated">
+    <a href="https://github.com/pokenick-dev/convx-windows/releases/latest">
+      <img src="https://img.shields.io/github/v/release/pokenick-dev/convx-windows?style=for-the-badge&logo=windows&label=Descargar&color=FF2D55" alt="Descargar la última versión para Windows">
     </a>
   </p>
   <p>
-    <a href="https://github.com/cosmictaserdev-creator/Convx/releases">
-      <img src="https://img.shields.io/github/downloads/cosmictaserdev-creator/Convx/total?style=for-the-badge&label=total%20downloads&logo=github" alt="Total Convx release downloads">
-    </a>
+    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20(64%20bits)-0078D4?style=flat&logo=windows&logoColor=white" alt="Windows 10 y 11 de 64 bits">
+    <img src="https://img.shields.io/github/license/pokenick-dev/convx-windows?style=flat" alt="Licencia GPL-3.0">
   </p>
-  <p>
-    <a href="https://ko-fi.com/cosmictaser">
-      <img src="https://img.shields.io/badge/Support-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support Convx on Ko-fi">
-    </a>
-    <a href="upi://pay?pa=cosmictaser%40okicici&pn=CosmicTaser&cu=INR">
-      <img src="https://img.shields.io/badge/Donate-UPI-6B4EFF?style=for-the-badge" alt="Donate via UPI">
-    </a>
-  </p>
-  <p><strong>UPI ID:</strong> <code>cosmictaser@okicici</code><br><strong>UPI payment link:</strong> <code>upi://pay?pa=cosmictaser%40okicici&amp;pn=CosmicTaser&amp;cu=INR</code></p>
-  <p>
-    <a href=".github/CONTRIBUTING.md">Contributing</a> ·
-    <a href="https://discord.gg/Ejeb4cmzfd">Community</a>
-  </p>
-  <p>
-    <img src="https://img.shields.io/github/license/cosmictaserdev-creator/Convx?style=flat" alt="GPL-3.0 license">
-    <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat&logo=android&logoColor=white" alt="Android 8.0 and later">
-  </p>
+  <img src="assets/screenshot-windows.png" width="900" alt="Convx para Windows mostrando resultados de búsqueda y el reproductor">
 </div>
 
-> [!WARNING]
-> **The current Stable release is outdated and not working.** Use [Nightly 2.0.4](https://github.com/cosmictaserdev-creator/Convx/releases/tag/2.0.4-nightly) from GitHub while the remaining issues are fixed. A refreshed Stable release will be published soon after they are fixed.
->
-> The project website is being reworked, so download from GitHub Releases for now.
+Convx es una app de Android (Kotlin, Jetpack Compose y Media3). Este repositorio la lleva a **Windows como app de escritorio nativa**, reutilizando su capa compartida de Kotlin Multiplatform y con una interfaz propia de escritorio hecha con Compose Desktop. No es un emulador ni una web empaquetada: el audio se decodifica con FFmpeg y la app se integra con Windows.
 
-Convx brings music discovery, playback, lyrics, and your library together in one Android app. It is built with Kotlin, Jetpack Compose, and Media3, with custom Cupertino-style controls and Liquid Glass surfaces.
+## Funciones
 
-## Features
+**Reproducción**
+- YouTube Music con o sin cuenta: inicio, novedades, listas, radio, búsqueda, álbumes, artistas y playlists.
+- Cola, aleatorio, repetir, saltar silencios, calidad de audio y temporizador para dormir.
+- Crossfade y AutoMix entre canciones.
+- Descargas para escuchar sin conexión.
+- Letras sincronizadas de varios proveedores, con ajuste de desfase.
 
-### Playback
+**Tu biblioteca**
+- Inicio de sesión con tu cuenta de YouTube Music: canciones que te gustan, álbumes, artistas, historial y tus playlists (crear, renombrar, reordenar, quitar canciones).
+- Música local de carpetas del PC.
+- Música en red: servidores SMB (carpetas compartidas) y WebDAV.
+- Estadísticas de lo que escuchas por semana, mes o año.
 
-- Browse and stream music through Convx's InnerTube client.
-- Keep listening in the background with notification, lock-screen, and Android Auto controls.
-- Save music for offline listening and manage a local library.
-- Build queues and playlists, set a sleep timer, change playback speed, and use the equalizer.
-- Use crossfade, Automix, and DJ-style transitions.
+**Integración con Windows y extras**
+- Controles multimedia de Windows: panel de volumen, teclas multimedia y carátula, aunque la ventana no tenga foco.
+- Estado "Escuchando" en Discord.
+- Scrobbling a Last.fm (si la versión se compiló con clave de API).
+- Escuchar juntos: crea una sala y escucha sincronizado con otras personas.
+- Una sola instancia: abrir Convx de nuevo trae la ventana al frente.
 
-### Lyrics and artwork
+## Instalación
 
-- Follow synchronized lyrics with word-level highlighting.
-- Explore animated artwork and album-inspired colors.
-- Browse lyrics from multiple providers.
+1. Descarga `Convx-<versión>.exe` desde [Releases](https://github.com/pokenick-dev/convx-windows/releases/latest).
+2. Ábrelo. Se instala solo para tu usuario (no pide administrador) y crea accesos directos en el escritorio y en el menú Inicio.
+3. El instalador no está firmado, así que Windows SmartScreen mostrará un aviso: pulsa **Más información → Ejecutar de todas formas**.
 
-### Library and integrations
+Requisitos: Windows 10 u 11 de 64 bits. Algunas funciones de reproducción usan Microsoft Edge, que ya viene con Windows.
 
-- Browse local music and network shares, including SMB and WebDAV.
-- Import playlists from Spotify.
-- Connect Discord Rich Presence, Last.fm, music recognition, and Listen Together.
+Tus datos (sesión, ajustes, descargas y registro) se guardan en `%APPDATA%\Convx`. La sesión se cifra con la protección de datos de Windows (DPAPI).
 
-### Convx interface
+## Compilar
 
-- Frosted, refractive glass surfaces for menus, sheets, and floating controls.
-- Cupertino-style controls built for Convx's HIG and Android interaction patterns.
-- Adaptive themes and layouts for phones and wider screens.
+Requisitos: JDK 21.
 
-## Download
+```powershell
+# Abrir la app en modo desarrollo
+.\gradlew.bat -p clients/kmp :desktopHost:run
 
-- **Stable:** The current release is outdated and not working. A refreshed Stable release will be published soon after the remaining issues are fixed.
-- **Nightly 2.0.4:** [Download from GitHub Releases](https://github.com/cosmictaserdev-creator/Convx/releases/tag/2.0.4-nightly). Nightlies are pre-release builds and may be unstable. On a 32-bit-only phone (for example Galaxy A13) that says "app not compatible", download the `arm32` APK from the same release.
+# Generar el instalador (.exe) en clients/kmp/desktopHost/build/compose/binaries/main/exe/
+.\gradlew.bat -p clients/kmp :desktopHost:packageExe
 
-The project website is being reworked. Use GitHub Releases for downloads for now.
-
-Convx supports Android 8.0 (API 26) and later. Install APKs only from sources you trust. Android may ask you to allow installation from the app you used to download the APK.
-
-## Project structure
-
-Convx is a Gradle multi-module Android project. Keep code in the module that owns the capability, and use its existing public APIs when another module needs it.
-
-| Path | Responsibility |
-| --- | --- |
-| `app/` | Android application, screens, ViewModels, navigation, playback service, persistence, and app wiring. |
-| `hig/` | Shared Cupertino-style controls, theme primitives, accessibility helpers, and glass utilities. |
-| `innertube/` | InnerTube client and related models. |
-| `lyrics/` | Lyrics providers, parsing, and lyrics support. |
-| `canvas/` | Animated canvas and catalog features. |
-| `artwork/` | Artwork loading, caching, and transitions. |
-| `spotify/` | Spotify authentication and playlist import. |
-| `integrations/` | Discord, Last.fm, music recognition, and related integrations. |
-| `network-storage/` | SMB and WebDAV music sources. |
-| `spine/` | Add-on module hosting and lifecycle. |
-| `listen-together-server/` | Server component for Listen Together. |
-
-The Android app uses Jetpack Compose for UI, Media3 for playback, Room for the local library, and DataStore for preferences. App modules are wired through the existing Hilt setup.
-
-## Build locally
-
-### Requirements
-
-- JDK 21
-- Android Studio with Android SDK 37 installed
-- Android NDK for native components
-
-Clone the repository, open it in Android Studio, and let Gradle sync. To build a debug APK or run unit tests from a terminal:
-
-```bash
-./gradlew :app:assembleUniversalFossDebug
-./gradlew :app:testUniversalFossDebugUnitTest
+# Pruebas automáticas (sin red)
+.\gradlew.bat -p clients/kmp :desktopHost:test
 ```
 
-On Windows, use `gradlew.bat` with the same task names. The `Foss` build omits Google Play services; the `Gms` build includes Google Cast support.
+Para incluir Last.fm, pon `LASTFM_API_KEY` y `LASTFM_SECRET` en un `local.properties` en la raíz del repositorio (no se sube a git).
 
-## Contributing
+Más detalles (diagnósticos, cómo probar sin tocar tu instancia, estructura del código e historial de problemas) en [DESKTOP_HANDOFF.md](DESKTOP_HANDOFF.md).
 
-Bug reports, fixes, and feature contributions are welcome. Start with the [Contributing Guide](.github/CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), and read the [Security Policy](SECURITY.md) before reporting a vulnerability.
+## Estructura
 
-AI agents should also follow the [Agent Contribution Guide](AGENT_CONTRIBUTION_GUIDE.md). Its Android, animation, code review, and requirement discovery skills are bundled under [`contributor/skills/`](contributor/skills/) and work offline.
+| Ruta | Qué contiene |
+| --- | --- |
+| `clients/kmp/desktopHost/` | **La app de Windows**: ventana, interfaz de escritorio, reproducción con FFmpeg, controles multimedia, descargas, integraciones e instalador. |
+| `clients/kmp/` | Build de Kotlin Multiplatform que reúne los módulos compartidos. |
+| `core/`, `feature/` | Módulos compartidos: cliente InnerTube, catálogo, cuenta, biblioteca, reproducción y letras. |
+| `network-storage/` | Fuentes SMB y WebDAV. |
+| `listen-together-server/` | Servidor de "Escuchar juntos" (Cloudflare Workers). |
+| `app/` | La app original de Android, tal como viene del proyecto base. |
 
-## Support
+## Créditos
 
-- [Discord community](https://discord.gg/Ejeb4cmzfd)
-- [Support Convx on Ko-fi](https://ko-fi.com/cosmictaser)
-- [Project website (being reworked)](https://cosmictaser.de5.net)
+Este proyecto es un port de [Convx](https://github.com/cosmictaserdev-creator/Convx), creado por [Aryan (Cosmic Taser)](https://github.com/cosmictaserdev-creator). Todo el mérito de la app original es suyo; si te gusta, considera [apoyarlo en Ko-fi](https://ko-fi.com/cosmictaser).
 
-## Legal
+Convx incluye código de otros proyectos open source; ver [NOTICE](NOTICE).
 
-Convx is an independent project and is not affiliated with, endorsed by, or connected to YouTube, Google, or their affiliates. Some features use unofficial third-party interfaces that may change or stop working. Users are responsible for following applicable laws and service terms.
+## Aviso legal
 
-Convx is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for license and third-party attribution details.
+Convx es un proyecto independiente y no está afiliado, respaldado ni relacionado con YouTube, Google, Discord, Last.fm ni sus filiales. Algunas funciones usan interfaces no oficiales de terceros que pueden cambiar o dejar de funcionar. Cada usuario es responsable de cumplir las leyes y los términos de servicio aplicables.
 
----
-
-Maintained by [Aryan (Cosmic Taser)](https://github.com/cosmictaserdev-creator).
+Licencia: GNU General Public License v3.0, igual que el proyecto original. Ver [LICENSE](LICENSE).
