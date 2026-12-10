@@ -117,6 +117,7 @@ Suite completa del build KMP (2026-12-08): 310 pruebas, 0 fallos, 16 omitidas (l
     - Probado de punta a punta (2026-12-10): 2.0.5 instalada en una carpeta temporal + GitHub falso local que ofrecía 2.0.6 → descargó, se cerró, instaló encima (solo queda 2.0.6 registrada) y se reabrió; la 2.0.6 no volvió a actualizarse. Ayudas de prueba: `CONVX_UPDATE_API` (servidor), `CONVX_DATA_DIR` (carpeta de datos que hereda el reinicio), `CONVX_DEV_AUTOUPDATE=1` (descarga e instala sin clics).
 
 13. ✅ Icono de la bandeja (2026-12-10, v2.0.6): Windows 11 deja los iconos nuevos dentro de la flecha «^», y al abrir el panel desde ahí perdía el foco al instante y se cerraba. Ahora: un clic abre/cierra el mini reproductor (espera el intervalo de doble clic de Windows, `awt.multiClickInterval`), doble clic abre la ventana sin que aparezca el panel (`TrayClickRouter`), clic derecho muestra el menú nativo (Abrir Convx, Reproducir/Pausar, Siguiente, Anterior, Salir; `TrayMenu`). Si el panel pierde el foco en su primer segundo, lo recupera en vez de cerrarse. Probado con el ratón real desde la flecha: un clic → panel que se queda y se cierra al hacer clic fuera; doble clic → ventana al frente, panel nunca visible; clic derecho → menú.
+    - Publicada como release v2.0.6; la 2.0.5 instalada del usuario la encontró y se actualizó sola (primera actualización real desde GitHub).
 
 ## Próximo paso
 1. Spotify.
