@@ -13,7 +13,7 @@
   <img src="assets/screenshot-windows.png" width="900" alt="Convx para Windows mostrando resultados de búsqueda y el reproductor">
 </div>
 
-Convx es una app de Android (Kotlin, Jetpack Compose y Media3). Este repositorio la lleva a **Windows como app de escritorio nativa**, reutilizando su capa compartida de Kotlin Multiplatform y con una interfaz propia de escritorio hecha con Compose Desktop. No es un emulador ni una web empaquetada: el audio se decodifica con FFmpeg y la app se integra con Windows.
+Convx es una app de Android (Kotlin, Jetpack Compose y Media3). Este repositorio la lleva a **Windows como app de escritorio nativa**, reutilizando su capa compartida de Kotlin Multiplatform y con una interfaz propia de escritorio hecha con Compose Desktop.
 
 ## Funciones
 
