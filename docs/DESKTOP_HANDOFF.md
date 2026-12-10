@@ -40,7 +40,7 @@ Recorre lo que hace una persona y lo comprueba con el estado de la app **y** con
 
 ### Pruebas automáticas (`clients/kmp/desktopHost/src/test`)
 ```
-.\gradlew.bat -p clients/kmp :desktopHost:test                  # 138 pruebas locales (sin red)
+.\gradlew.bat -p clients/kmp :desktopHost:test                  # 155 pruebas locales (sin red)
 .\gradlew.bat -p clients/kmp :desktopHost:test -Pnetwork=true   # + las de YouTube real
 .\gradlew.bat -p clients/kmp :desktopHost:test -PlistenTogether=ws://127.0.0.1:8787   # + Escuchar juntos contra el servidor local
 ```
@@ -135,7 +135,10 @@ Suite completa del build KMP (2026-12-08): 310 pruebas, 0 fallos, 16 omitidas (l
 14. ✅ Mini reproductor con la ventana cerrada (2026-12-10, v2.0.7): con la ventana escondida en la bandeja, el clic en el icono no abría nada. Causa: el icono y el panel se componían dentro de la ventana principal, y Compose deja de recomponer el contenido de una ventana oculta, así que `panelOpen = true` nunca creaba el diálogo. Ahora `BackgroundTray` se compone en `main()`, a nivel de `application`, fuera de la ventana (`ConvxDesktopApp` solo entrega `PlaybackSettingsStateHolder` con `onTrayReady`; abrir la ventana pasa por `showWindowAction`). Probado con la app con la ventana escondida: un clic → el panel aparece y se dibuja completo; doble clic → la ventana vuelve y el panel no aparece.
     - Publicada como v2.0.7. El gancho `CONVX_DEV_TRAY_CLICK` de esta corrección se sustituyó por la prueba de humo (punto 15).
 
-15. ✅ Prueba de humo (2026-12-10): `scripts/smoke.ps1` + `DesktopSmoke.kt` (ver «Prueba de humo» arriba). Nace de cuatro bugs seguidos que los tests no veían porque estaban entre la app y Windows (Coil, foco, ventana oculta). Pasa entera en la app empaquetada, con `-Online` y en `-Target dev`. Visto de paso: la página «Música local» dice «1 canciones».
+15. ✅ Prueba de humo (2026-12-10): `scripts/smoke.ps1` + `DesktopSmoke.kt` (ver «Prueba de humo» arriba). Nace de cuatro bugs seguidos que los tests no veían porque estaban entre la app y Windows (Coil, foco, ventana oculta). Pasa entera en la app empaquetada, con `-Online` y en `-Target dev`. Visto de paso: la página «Música local» decía «1 canciones» (corregido en el punto 16).
+
+16. ✅ Versión 2.0.8 (2026-12-10): singular con una sola canción (`Plurals.kt`: `count()` / `songs()`) en Música local, Descargas, el diálogo de borrar descargas, los avisos de la cola y de descarga y el progreso del escaneo; `PluralsTest`, y `EntryActionsTest` ya no da por bueno «1 ya estaban en la cola». Documentación: el README dice qué es la app (Kotlin/JVM con Compose Desktop, no Electron; Edge sin ventana como motor de JavaScript, no WebView2), este archivo y `AGENT_CONTRIBUTION_GUIDE.md` pasan a `docs/`, y el repo tiene *topics*. Prueba de humo con `-Online`: 12/12.
+    - Alerta de *secret scanning* «Google API Key» (cerrada como *Won't fix*): es `GOOGLE_API_KEY` de los `*WebPoTokenProvider.kt` (y `PoTokenWebView.kt` de Android), la clave pública que usa la web de YouTube para BotGuard (`/api/jnn/v1/Create` y `GenerateIT`). Viene del proyecto original y va en el JavaScript que YouTube entrega a cualquier navegador; no es nuestra, no se puede revocar y sin ella no hay reproducción sin sesión. Lo mismo vale para la clave de `core/innertube/.../InnerTube.kt`. Si GitHub vuelve a avisar por estas claves, no es una filtración.
 
 ## Próximo paso
 1. Spotify.
