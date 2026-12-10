@@ -74,9 +74,9 @@ internal fun LocalMusicPage(
         headerExtra = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val summary = when {
-                    state.isScanning -> "Buscando música… ${state.scanned} archivos"
+                    state.isScanning -> "Buscando música… ${com.convx.music.desktop.count(state.scanned, "archivo", "archivos")}"
                     state.folders.isEmpty() -> "Añade una carpeta con tu música"
-                    else -> "${state.tracks.size} canciones en ${state.folders.size} carpeta${if (state.folders.size == 1) "" else "s"}"
+                    else -> "${com.convx.music.desktop.songs(state.tracks.size)} en ${com.convx.music.desktop.count(state.folders.size, "carpeta", "carpetas")}"
                 }
                 CxText(summary, size = 13.sp, color = Cx.SecondaryLabel)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
