@@ -76,8 +76,8 @@ body:
     id: app-version
     attributes:
       label: Versión de Convx
-      description: Está en Ajustes, al final.
-      placeholder: "2.0.4"
+      description: Está en Ajustes → Actualizaciones.
+      placeholder: "2.0.6"
     validations:
       required: true
 

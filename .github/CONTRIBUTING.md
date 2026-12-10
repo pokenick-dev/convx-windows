@@ -54,6 +54,16 @@ Usa los formularios de bug o de idea, y busca antes para no repetir. Para un err
 5. Los textos de la interfaz van en español, como el resto de la app.
 6. No subas secretos, claves, `local.properties` ni carpetas de compilación.
 
+## Publicar una versión
+
+Solo para quien mantiene el repositorio. Las apps instaladas se actualizan desde la release marcada como «latest», así que:
+
+1. Sube `appVersion` en `clients/kmp/desktopHost/build.gradle.kts` en el mismo PR del cambio (la app la compara con la etiqueta de la release).
+2. Tras el merge, desde `main`: `.\gradlew.bat -p clients/kmp :desktopHost:packageExe`.
+3. Crea la release con la etiqueta `vX.Y.Z` (no pre-release, no borrador), adjunta `Convx-X.Y.Z.exe` y pon su SHA-256 en las notas.
+
+Las copias instaladas la ven en un máximo de 6 horas (o al momento con «Buscar ahora»). La app rechaza el archivo si su tamaño o su SHA-256 no coinciden con los de GitHub.
+
 ## Seguridad
 
 No abras un issue público para una vulnerabilidad. Sigue [SECURITY.md](../SECURITY.md).
