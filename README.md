@@ -36,6 +36,7 @@ Convx es una app de Android (Kotlin, Jetpack Compose y Media3). Este repositorio
 - Scrobbling a Last.fm (si la versión se compiló con clave de API).
 - Escuchar juntos: crea una sala y escucha sincronizado con otras personas.
 - Sigue sonando al cerrar la ventana: queda un icono junto al reloj con un mini reproductor (se puede desactivar en Ajustes).
+- Se actualiza sola: busca nuevas versiones en las releases de este repositorio y, con un clic en «Actualizar» junto al logo, descarga, verifica e instala la nueva versión.
 - Una sola instancia: abrir Convx de nuevo trae la ventana al frente.
 
 ## Instalación
@@ -45,6 +46,8 @@ Convx es una app de Android (Kotlin, Jetpack Compose y Media3). Este repositorio
 3. El instalador no está firmado, así que Windows SmartScreen mostrará un aviso: pulsa **Más información → Ejecutar de todas formas**.
 
 Requisitos: Windows 10 u 11 de 64 bits. Algunas funciones de reproducción usan Microsoft Edge, que ya viene con Windows.
+
+Las siguientes versiones se instalan desde la propia app (Ajustes → Actualizaciones, o el botón «Actualizar» que aparece junto al logo).
 
 Tus datos (sesión, ajustes, descargas y registro) se guardan en `%APPDATA%\Convx`. La sesión se cifra con la protección de datos de Windows (DPAPI).
 

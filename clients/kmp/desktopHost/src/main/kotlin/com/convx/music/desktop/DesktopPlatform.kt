@@ -9,9 +9,15 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
 internal object DesktopPaths {
+    /**
+     * A separate data folder for a test copy: -Dconvx.dataDir=<path>, or the CONVX_DATA_DIR environment variable
+     * (which, unlike the property, also reaches the copy an update restarts). Null for the normal app.
+     */
+    val customDataDirectory: String? get() =
+        System.getProperty("convx.dataDir")?.takeIf(String::isNotBlank) ?: System.getenv("CONVX_DATA_DIR")?.takeIf(String::isNotBlank)
+
     val dataDirectory: Path by lazy {
-        // -Dconvx.dataDir=<path> isolates a test instance's databases and session from the real one.
-        System.getProperty("convx.dataDir")?.takeIf(String::isNotBlank)?.let { custom ->
+        customDataDirectory?.let { custom ->
             return@lazy Path.of(custom).also { Files.createDirectories(it) }
         }
         val home = System.getProperty("user.home")

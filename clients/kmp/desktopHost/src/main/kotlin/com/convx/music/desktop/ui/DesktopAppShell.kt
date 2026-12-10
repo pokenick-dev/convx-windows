@@ -89,6 +89,9 @@ fun DesktopAppShell(
     background: com.convx.music.desktop.DesktopBackground? = null,
     playStats: com.convx.music.desktop.DesktopPlayStats? = null,
     listenTogether: com.convx.music.desktop.DesktopListenTogether? = null,
+    updater: com.convx.music.desktop.DesktopUpdater? = null,
+    /** Closes Convx (used to install an update). */
+    onQuit: () -> Unit = {},
     isSignedIn: Boolean,
     accountName: String?,
     accountStatus: String,
@@ -251,6 +254,8 @@ fun DesktopAppShell(
     DisposableEffect(playlistEditor) { onDispose { playlistEditor.close() } }
     var renamingPlaylist by remember { mutableStateOf<CatalogEntry.Playlist?>(null) }
     var showEqualizer by remember { mutableStateOf(false) }
+    var showUpdate by remember { mutableStateOf(false) }
+    val updateState = updater?.state?.collectAsState()?.value ?: com.convx.music.desktop.UpdateState.Idle
     var deletingPlaylist by remember { mutableStateOf<CatalogEntry.Playlist?>(null) }
     // One "Me gusta" source for every heart (rows, player bar, full player); see LikeHeart.kt.
     val currentIsSignedIn by androidx.compose.runtime.rememberUpdatedState(isSignedIn)
@@ -488,6 +493,7 @@ fun DesktopAppShell(
         ) {
             Row(Modifier.fillMaxSize().padding(10.dp)) {
                 DesktopSidebar(
+                    headerExtra = { UpdatePill(updateState) { showUpdate = true } },
                     selected = destination,
                     selectedPlaylistId = (state.currentEntry as? CatalogEntry.Playlist)?.id?.value
                         ?.takeIf { id -> accountPlaylists.any { it.id.value == id } },
@@ -582,6 +588,8 @@ fun DesktopAppShell(
                             version = System.getProperty("jpackage.app-version") ?: "desarrollo",
                             integrations = integrations,
                             background = background,
+                            updater = updater,
+                            onShowUpdate = { showUpdate = true },
                             modifier = Modifier.padding(bottom = bottomInset),
                         )
                     } else {
@@ -740,6 +748,20 @@ fun DesktopAppShell(
 
             if (showEqualizer) {
                 EqualizerDialog(settings, playbackSettings, onDismiss = { showEqualizer = false })
+            }
+            if (showUpdate && updater != null) {
+                UpdateDialog(
+                    state = updateState,
+                    currentVersion = updater.currentVersion,
+                    canInstall = updater.canInstall,
+                    onDownload = updater::download,
+                    onCancelDownload = updater::cancelDownload,
+                    onInstall = { updater.install(onQuit) },
+                    onOpenPage = { url -> runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(url)) } },
+                    onDismiss = { showUpdate = false },
+                )
+                // Nothing left to offer (e.g. a check found the app up to date): close the dialog.
+                LaunchedEffect(updateState) { if (updateState.offered() == null) showUpdate = false }
             }
 
             renamingPlaylist?.let { playlist ->

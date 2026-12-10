@@ -97,6 +97,8 @@ fun DesktopSidebar(
     accountActionEnabled: Boolean,
     onAccountAction: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shown at the right of the wordmark (the update button). */
+    headerExtra: @Composable () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(20.dp)
     Column(
@@ -118,6 +120,8 @@ fun DesktopSidebar(
                 "Convx",
                 style = cxStyle(22.sp, FontWeight.SemiBold).copy(fontFamily = LocalCxWordmark.current),
             )
+            Spacer(Modifier.weight(1f))
+            headerExtra()
         }
 
         SearchField(
