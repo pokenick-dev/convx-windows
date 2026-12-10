@@ -13,7 +13,7 @@
   <img src="assets/screenshot-windows.png" width="900" alt="Convx para Windows mostrando resultados de búsqueda y el reproductor">
 </div>
 
-Convx es una app de Android (Kotlin, Jetpack Compose y Media3). Este repositorio la lleva a **Windows como app de escritorio nativa**, reutilizando su capa compartida de Kotlin Multiplatform y con una interfaz propia de escritorio hecha con Compose Desktop.
+Convx es una app de Android (Kotlin, Jetpack Compose y Media3). Este repositorio la lleva a Windows como **app de escritorio en Kotlin sobre la JVM, con interfaz Compose Desktop (no Electron)**: el audio se decodifica con FFmpeg y reutiliza la capa compartida de Kotlin Multiplatform de la app original. El instalador incluye su propio Java, así que no hay que instalar nada aparte.
 
 ## Funciones
 
@@ -45,7 +45,7 @@ Convx es una app de Android (Kotlin, Jetpack Compose y Media3). Este repositorio
 2. Ábrelo. Se instala solo para tu usuario (no pide administrador) y crea accesos directos en el escritorio y en el menú Inicio.
 3. El instalador no está firmado, así que Windows SmartScreen mostrará un aviso: pulsa **Más información → Ejecutar de todas formas**.
 
-Requisitos: Windows 10 u 11 de 64 bits. Algunas funciones de reproducción usan Microsoft Edge, que ya viene con Windows.
+Requisitos: Windows 10 u 11 de 64 bits y Microsoft Edge, que ya viene con Windows. Convx lo abre sin ventana como motor de JavaScript para los tokens y firmas que pide YouTube (no usa WebView2); el inicio de sesión se hace en tu navegador predeterminado.
 
 Después no hace falta volver a descargar nada: Convx busca versiones nuevas al abrirse y cada 6 horas, y cuando hay una aparece el botón «Actualizar» junto al logo. Al pulsarlo descarga la versión nueva, comprueba su huella SHA-256, la instala y se vuelve a abrir. En **Ajustes → Actualizaciones** ves tu versión, puedes buscar a mano y desactivar la búsqueda automática.
 
@@ -71,7 +71,7 @@ Requisitos: JDK 21.
 
 Para incluir Last.fm, pon `LASTFM_API_KEY` y `LASTFM_SECRET` en un `local.properties` en la raíz del repositorio (no se sube a git).
 
-Más detalles (diagnósticos, cómo probar sin tocar tu instancia, estructura del código e historial de problemas) en [DESKTOP_HANDOFF.md](DESKTOP_HANDOFF.md).
+Más detalles (diagnósticos, cómo probar sin tocar tu instancia, estructura del código e historial de problemas) en [docs/DESKTOP_HANDOFF.md](docs/DESKTOP_HANDOFF.md).
 
 ## Estructura
 

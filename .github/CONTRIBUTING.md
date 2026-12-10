@@ -23,7 +23,7 @@ Este repositorio es el **port para Windows**. Si el problema o la idea es de la 
    .\gradlew.bat -p clients/kmp :desktopHost:packageExe
    ```
 
-[DESKTOP_HANDOFF.md](../DESKTOP_HANDOFF.md) tiene el resto: cómo abrir una segunda copia sin tocar tus datos, diagnósticos de reproducción, pruebas con red y la estructura del código.
+[docs/DESKTOP_HANDOFF.md](../docs/DESKTOP_HANDOFF.md) tiene el resto: cómo abrir una segunda copia sin tocar tus datos, diagnósticos de reproducción, pruebas con red y la estructura del código.
 
 ## Dónde está cada cosa
 
